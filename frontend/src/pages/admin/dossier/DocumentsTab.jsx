@@ -106,18 +106,21 @@ export default function DocumentsTab({
     return rows;
   }, [safeDocs, selectedFolder, searchQuery, filterType, filterState, filterSort]);
 
+  // Autoriser / bloquer l'upload étudiant pour un dossier
   const handleToggleFolderAccess = async (folderName) => {
     if (!folderName || folderAccessUpdating === folderName) return;
-    const studentId = dossierId || 1;
-    if (!studentId || studentId === 1) {
-      setFolderAccessErrMsg("Identifiant étudiant manquant (ne modifie pas le n°1)");
+    if (!dossierId) {
+      setFolderAccessErrMsg("Identifiant étudiant manquant");
       return;
     }
     setFolderAccessUpdating(folderName);
     setFolderAccessErrMsg("");
     try {
       const newAllowed = !folderAccessState[folderName];
-      await axiosInstance.put(`/admin/students/${studentId}/folder-access/${folderName}`, { allowed: newAllowed });
+      await axiosInstance.put(
+        `/admin/students/${dossierId}/folder-access/${encodeURIComponent(folderName)}`,
+        { allowed: newAllowed }
+      );
       setFolderAccessState((prev) => ({ ...prev, [folderName]: newAllowed }));
     } catch (err) {
       setFolderAccessErrMsg(err?.response?.data?.message || err?.message || "Échec mise à jour");
