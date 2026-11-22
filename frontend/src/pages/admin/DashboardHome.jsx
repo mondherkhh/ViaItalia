@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { getOffices } from "../../api/officeService";
+import messageService from "../../api/messageService";
 import styled from "styled-components";
 import { FiUsers, FiFolder, FiCreditCard, FiCalendar, FiMessageSquare, FiAlertCircle, FiChevronDown, FiHome } from "react-icons/fi";
 
@@ -161,8 +162,15 @@ const BarFill = styled.div` height: 100%; width: ${p => p.$w}%; border-radius: 9
 
 /* ─── Float chat ─── */
 const FloatBtn = styled.button`
-  position: fixed; bottom: calc(1.25rem + env(safe-area-inset-bottom)); right: 1.25rem; width: 56px; height: 56px; border-radius: 50%;
-  background: ${G.green}; color: #fff; border: none; box-shadow: 0 8px 28px rgba(4,120,87,.35); cursor: pointer; z-index: 50; display: flex; align-items: center; justify-content: center;
+  /* && = priorité CSS renforcée : le bouton reste vert avec une icône blanche en thème clair comme en thème sombre */
+  && {
+    position: fixed; bottom: calc(1.25rem + env(safe-area-inset-bottom)); right: 1.25rem; width: 56px; height: 56px; border-radius: 50%;
+    background: var(--adm-accent, #0F7A43); background-color: var(--adm-accent, #0F7A43); color: #fff; opacity: 1;
+    border: 2px solid rgba(255,255,255,.85); box-shadow: 0 8px 28px rgba(4,120,87,.45); cursor: pointer; z-index: 50;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  &&:hover { filter: brightness(1.08); }
+  && svg { width: 22px; height: 22px; color: #fff; stroke: #fff; flex-shrink: 0; }
 `;
 const BadgeRed = styled.span` position: absolute; top: 6px; right: 6px; width: 14px; height: 14px; border-radius: 50%; background: ${G.red}; color: #fff; font-size: .55rem; font-weight: 800; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; `;
 
@@ -175,7 +183,23 @@ const normalizeOffices = (res) => {
   return list.filter(o => o && o.active !== false && o.isActive !== false && o.status !== "DEACTIVATED" && o.deactivated !== true);
 };
 
-export default function DashboardHome({ users = [], dossiers = [], payments = [], appointments = [] }) {
+export default function DashboardHome({ users = [], dossiers: allDossiers = [], payments = [], appointments = [], openDossier, openMessages }) {
+  // Nombre réel de messages d'étudiants non lus (rafraîchi toutes les 30 s)
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () => messageService.getUnreadCount()
+      .then(r => { if (alive) setUnread(Number(r?.data?.total ?? r?.total ?? 0) || 0); })
+      .catch(() => {});
+    load();
+    const id = setInterval(load, 30000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+  // Seuls les dossiers appartenant à un compte étudiant (role USER, = liste `users`) comptent ici.
+  // Les dossiers d'un compte ADMIN/AGENT (ex. « Dossier #3 ») ou sans compte sont ignorés.
+  const studentIds = new Set(users.map(u => u.id));
+  const approvedIds = new Set(users.filter(u => u.isApproved === true).map(u => u.id));
+  const dossiers = allDossiers.filter(d => studentIds.has(d.userId));
   const students = users.length;
   const paid = payments.filter(p => p.status === "PAID").reduce((sum, p) => sum + Number(p.amount || 0), 0);
   const expected = payments.filter(p => p.status === "PENDING").reduce((sum, p) => sum + Number(p.amount || 0), 0);
@@ -185,8 +209,8 @@ export default function DashboardHome({ users = [], dossiers = [], payments = []
   const forgotten = dossiers.filter(d => daysSince(d) > 30).slice(0, 3);
 
   const pipeline = [
-    { name: "Invited", count: dossiers.filter(d => d.status === "PENDING").length },
-    { name: "Onboarded", count: 0 },
+    { name: "Invited", count: dossiers.filter(d => d.status === "PENDING" && !approvedIds.has(d.userId)).length },
+    { name: "Onboarded", count: dossiers.filter(d => d.status === "PENDING" && approvedIds.has(d.userId)).length },
     { name: "Documents", count: 0 },
     { name: "Applications", count: dossiers.filter(d => d.stage === "EN_COURS").length },
     { name: "Acceptance", count: validated },
@@ -404,7 +428,12 @@ export default function DashboardHome({ users = [], dossiers = [], payments = []
                     <span style={{ width: 6, height: 6, borderRadius: "50%", background: G.red, flexShrink: 0 }} /> No activity for {days} days
                   </span>
                   <span style={{ width: 80, fontWeight: 800, color: G.red, fontSize: ".85rem" }}>{days}d</span>
-                  <a href="#" style={{ width: 70, fontSize: ".75rem", fontWeight: 700, textDecoration: "none", color: G.green, border: "1px solid var(--adm-border)", padding: ".2rem .5rem", borderRadius: 999, background: "var(--adm-panel)" }}>Open</a>
+                  <button
+                    type="button"
+                    onClick={() => { if (typeof openDossier === "function") openDossier(w.userId != null ? w.userId : w.id, "profile"); }}
+                    aria-label={`Open dossier of ${u?.firstName || `#${w.id}`}`}
+                    style={{ width: 70, fontSize: ".75rem", fontWeight: 700, color: G.green, border: "1px solid var(--adm-border)", padding: ".2rem .5rem", borderRadius: 999, background: "var(--adm-panel)", cursor: "pointer", fontFamily: "inherit" }}
+                  >Open</button>
                 </WRow>
               );
             })}
@@ -429,7 +458,15 @@ export default function DashboardHome({ users = [], dossiers = [], payments = []
       </TwoCol>
 
       {/* Float chat */}
-      <FloatBtn aria-label="Chat" title="Chat"><FiMessageSquare size={20} /><BadgeRed>2</BadgeRed></FloatBtn>
+      <FloatBtn
+        type="button"
+        aria-label="Open messages"
+        title="Messages"
+        onClick={() => { if (typeof openMessages === "function") openMessages(); }}
+      >
+        <FiMessageSquare size={20} />
+        {unread > 0 && <BadgeRed>{unread > 9 ? "9+" : unread}</BadgeRed>}
+      </FloatBtn>
     </>
   );
 }

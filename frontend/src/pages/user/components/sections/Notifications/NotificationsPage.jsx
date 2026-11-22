@@ -105,24 +105,24 @@ export default function NotificationsPage() {
   const hasData = items.length > 0;
 
   return (
-    <div style={{ color: '#fff', padding: '1rem 0' }}>
+    <div style={{ color: 'var(--adm-text)', padding: '1rem 0' }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 12, flexWrap: 'wrap' }}>
-        <button onClick={() => setFilter('all')} style={{ padding: '6px 14px', borderRadius: 20, border: 'none', background: filter === 'all' ? '#138a5b' : 'rgba(255,255,255,0.1)', color: '#fff', cursor: 'pointer', fontSize: 13 }}>Toutes</button>
-        <button onClick={() => setFilter('unread')} style={{ padding: '6px 14px', borderRadius: 20, border: 'none', background: filter === 'unread' ? '#138a5b' : 'rgba(255,255,255,0.1)', color: '#fff', cursor: 'pointer', fontSize: 13 }}>Non lues {unreadCount > 0 ? `(${unreadCount})` : ''}</button>
-        <button onClick={handleMarkAll} style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: 20, border: 'none', background: '#138a5b', color: '#fff', cursor: 'pointer', fontSize: 13 }}>Tout marquer comme lu</button>
+        <button onClick={() => setFilter('all')} style={{ padding: '6px 14px', borderRadius: 20, background: filter === 'all' ? 'var(--adm-accent)' : 'var(--adm-surface)', color: filter === 'all' ? '#fff' : 'var(--adm-text)', border: '1px solid ' + (filter === 'all' ? 'var(--adm-accent)' : 'var(--adm-border)'), cursor: 'pointer', fontSize: 13 }}>Toutes</button>
+        <button onClick={() => setFilter('unread')} style={{ padding: '6px 14px', borderRadius: 20, background: filter === 'unread' ? 'var(--adm-accent)' : 'var(--adm-surface)', color: filter === 'unread' ? '#fff' : 'var(--adm-text)', border: '1px solid ' + (filter === 'unread' ? 'var(--adm-accent)' : 'var(--adm-border)'), cursor: 'pointer', fontSize: 13 }}>Non lues {unreadCount > 0 ? `(${unreadCount})` : ''}</button>
+        <button onClick={handleMarkAll} style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: 20, border: 'none', background: 'var(--adm-accent)', color: '#fff', cursor: 'pointer', fontSize: 13 }}>Tout marquer comme lu</button>
       </div>
 
       {!loading && hasData && (
         <div>
-          {groups.today.length > 0 && <h3 style={{ fontSize: 14, opacity: 0.85, margin: '12px 0 6px' }}>Aujourd'hui</h3>}
+          {groups.today.length > 0 && <h3 style={{ fontSize: 13, color: 'var(--adm-muted)', fontWeight: 700, margin: '12px 0 6px' }}>Aujourd'hui</h3>}
           {groups.today.map((n) => (
             <NotificationRow key={n.id} item={n} onRead={handleRead} />
           ))}
-          {groups.yesterday.length > 0 && <h3 style={{ fontSize: 14, opacity: 0.85, margin: '12px 0 6px' }}>Hier</h3>}
+          {groups.yesterday.length > 0 && <h3 style={{ fontSize: 13, color: 'var(--adm-muted)', fontWeight: 700, margin: '12px 0 6px' }}>Hier</h3>}
           {groups.yesterday.map((n) => (
             <NotificationRow key={n.id} item={n} onRead={handleRead} />
           ))}
-          {groups.older.length > 0 && <h3 style={{ fontSize: 14, opacity: 0.85, margin: '12px 0 6px' }}>Plus ancien</h3>}
+          {groups.older.length > 0 && <h3 style={{ fontSize: 13, color: 'var(--adm-muted)', fontWeight: 700, margin: '12px 0 6px' }}>Plus ancien</h3>}
           {groups.older.map((n) => (
             <NotificationRow key={n.id} item={n} onRead={handleRead} />
           ))}
@@ -130,20 +130,20 @@ export default function NotificationsPage() {
       )}
 
       {!loading && !hasData && !error && (
-        <div style={{ textAlign: 'center', padding: 40, opacity: 0.7 }}>Aucune notification pour le moment</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'var(--adm-muted)' }}>Aucune notification pour le moment</div>
       )}
 
       {error && (
         <div style={{ textAlign: 'center', padding: 40 }}>
           <p>Erreur de chargement</p>
-          <button onClick={() => load(1)} style={{ marginTop: 8, padding: '6px 16px', borderRadius: 8, border: 'none', background: '#138a5b', color: '#fff', cursor: 'pointer' }}>Réessayer</button>
+          <button onClick={() => load(1)} style={{ marginTop: 8, padding: '6px 16px', borderRadius: 8, border: 'none', background: 'var(--adm-accent)', color: '#fff', cursor: 'pointer' }}>Réessayer</button>
         </div>
       )}
 
-      {loading && <div style={{ textAlign: 'center', padding: 30, opacity: 0.7 }}>Chargement...</div>}
+      {loading && <div style={{ textAlign: 'center', padding: 30, color: 'var(--adm-muted)' }}>Chargement...</div>}
 
       {hasData && !loading && (
-        <button onClick={() => load(page + 1)} style={{ display: 'block', margin: '20px auto 0', padding: '8px 24px', borderRadius: 20, border: 'none', background: '#138a5b', color: '#fff', cursor: 'pointer' }}>Charger plus</button>
+        <button onClick={() => load(page + 1)} style={{ display: 'block', margin: '20px auto 0', padding: '8px 24px', borderRadius: 20, border: 'none', background: 'var(--adm-accent)', color: '#fff', cursor: 'pointer' }}>Charger plus</button>
       )}
     </div>
   );
@@ -161,22 +161,23 @@ function NotificationRow({ item, onRead }) {
       onClick={(e) => { if (!isRead) { e.preventDefault(); onRead(item.id); setTimeout(() => window.location.href = link, 300); } }}
       style={{
         display: 'flex', gap: 12, alignItems: 'flex-start', padding: 12, borderRadius: 12,
-        background: isRead ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.08)',
-        textDecoration: 'none', color: '#fff', marginBottom: 8,
-        border: isRead ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(19,138,91,0.3)',
+        background: isRead ? 'var(--adm-panel)' : 'var(--adm-accent-soft)',
+        boxShadow: 'var(--adm-shadow)',
+        textDecoration: 'none', color: 'var(--adm-text)', marginBottom: 8,
+        border: isRead ? '1px solid var(--adm-border)' : '1px solid color-mix(in srgb, var(--adm-accent) 35%, transparent)',
         transition: 'background 0.2s'
       }}
       aria-label={title}
     >
-      <div style={{ flexShrink: 0, width: 36, height: 36, borderRadius: '50%', background: '#138a5b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ flexShrink: 0, width: 36, height: 36, borderRadius: '50%', background: 'var(--adm-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon size={16} color="#fff" />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 2 }}>{title}</div>
-        <div style={{ fontSize: 13, opacity: 0.85, lineHeight: 1.3 }}>{cleanMessage(item.message || item.content || '')}</div>
-        <div style={{ fontSize: 11, opacity: 0.6, marginTop: 4 }}>{formatTime(item.createdAt)}</div>
+        <div style={{ fontSize: 13, color: 'var(--adm-text)', lineHeight: 1.35 }}>{cleanMessage(item.message || item.content || '')}</div>
+        <div style={{ fontSize: 11, color: 'var(--adm-muted)', marginTop: 4 }}>{formatTime(item.createdAt)}</div>
       </div>
-      {!isRead && <span style={{ flexShrink: 0, width: 8, height: 8, borderRadius: '50%', background: '#20c875', marginTop: 6 }} aria-label="Non lu" />}
+      {!isRead && <span style={{ flexShrink: 0, width: 8, height: 8, borderRadius: '50%', background: 'var(--adm-accent)', marginTop: 6 }} aria-label="Non lu" />}
     </a>
   );
 }

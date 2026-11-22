@@ -87,7 +87,7 @@ export const PaymentTitle = styled.h1`
 
 export const PaymentSubtitle = styled.p`
   font-size: clamp(1rem, 2.5vw, 1.25rem);
-  color: #9ca3af;
+  color: var(--adm-muted);
   margin: 0;
   line-height: 1.6;
   
@@ -110,9 +110,9 @@ export const PaymentStats = styled.div`
 `;
 
 export const StatCard = styled.div`
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
+  box-shadow: var(--adm-shadow);
   border-radius: 1rem;
   padding: 2rem;
   text-align: center;
@@ -120,8 +120,8 @@ export const StatCard = styled.div`
 
   &:hover {
     transform: translateY(-5px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: var(--adm-shadow);
+    border-color: var(--adm-accent);
   }
   
   @media (max-width: 768px) {
@@ -157,9 +157,8 @@ export const StatIcon = styled.div`
 export const StatValue = styled.div`
   font-size: 2.5rem;
   font-weight: bold;
-  color: #ffffff;
+  color: var(--adm-text);
   margin-bottom: 0.5rem;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   
   @media (max-width: 768px) {
     font-size: 2rem;
@@ -173,7 +172,7 @@ export const StatValue = styled.div`
 
 export const StatLabel = styled.div`
   font-size: 1rem;
-  color: #9ca3af;
+  color: var(--adm-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   
@@ -184,9 +183,9 @@ export const StatLabel = styled.div`
 `;
 
 export const PaymentCard = styled.div`
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
+  box-shadow: var(--adm-shadow);
   border-radius: 1rem;
   padding: 2rem;
   margin-bottom: 2rem;
@@ -195,8 +194,8 @@ export const PaymentCard = styled.div`
 
   &:hover {
     transform: translateY(-5px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: var(--adm-shadow);
+    border-color: var(--adm-accent);
   }
   
   @media (max-width: 768px) {
@@ -254,8 +253,7 @@ export const PaymentStatus = styled.span`
 export const PaymentAmount = styled.div`
   font-size: 1.5rem;
   font-weight: bold;
-  color: #ffffff;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  color: var(--adm-text);
   
   @media (max-width: 768px) {
     font-size: 1.25rem;
@@ -281,7 +279,7 @@ export const PaymentProgress = styled.div`
 export const ProgressBar = styled.div`
   width: 100%;
   height: 8px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--adm-surface-2);
   border-radius: 4px;
   overflow: hidden;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -411,7 +409,7 @@ export const EmptyStateIcon = styled.div`
 
 export const EmptyStateText = styled.div`
   h3 {
-    color: #ffffff;
+    color: var(--adm-text);
     font-size: 1.5rem;
     margin-bottom: 0.5rem;
     
@@ -422,7 +420,7 @@ export const EmptyStateText = styled.div`
   }
   
   p {
-    color: #9ca3af;
+    color: var(--adm-muted);
     font-size: 1rem;
     margin: 0;
     

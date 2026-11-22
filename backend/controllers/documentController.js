@@ -78,6 +78,21 @@ exports.uploadStudentDocument = async (req, res) => {
           message: "Ajout non autorisé dans ce dossier : demandez l'accès à votre conseiller"
         });
       }
+      // Réglage Settings « Where students can upload » : 'any' (défaut) ou 'tasked'.
+      // 'tasked' = l'étudiant ne peut ajouter que dans un dossier pour lequel une tâche « Documents » OUVERTE lui a été assignée.
+      const scopeRow = await prisma.agencySetting.findUnique({ where: { settingKey: 'studentUploadScope' } });
+      if (scopeRow && scopeRow.settingValue === 'tasked') {
+        const openTask = await prisma.studentTask.findFirst({
+          where: { userId: req.user.userId, type: 'DOCUMENTS', folder: category, status: 'OPEN' },
+          select: { id: true }
+        });
+        if (!openTask) {
+          return res.status(403).json({
+            success: false,
+            message: "Ajout non autorisé : vous ne pouvez ajouter des documents que dans les dossiers pour lesquels votre conseiller vous a assigné une tâche."
+          });
+        }
+      }
     }
     const doc = await prisma.document.create({
       data: {

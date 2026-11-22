@@ -7,8 +7,15 @@ const prisma = require("../config/prisma");
 // GET /api/offices — any ADMIN (owner or agent can view active offices for dropdown)
 router.get("/", authMiddleware, async (req, res) => {
   try {
-    const list = await prisma.agentOffice.findMany({ where: { isActive: true }, orderBy: { name: "asc" } });
-    res.json({ success: true, data: list.map(o => ({ id: o.id, name: o.name, city: o.city, isActive: o.isActive })) });
+    // ?all=1 (propriétaire) : tous les offices, y compris désactivés, avec le nombre d'agents.
+    // Sans ce paramètre : offices actifs seulement (menus déroulants).
+    const wantAll = req.query.all === "1" && req.user && req.user.role === "ADMIN";
+    const list = await prisma.agentOffice.findMany({
+      where: wantAll ? {} : { isActive: true },
+      orderBy: { name: "asc" },
+      include: { _count: { select: { agents: true } } }
+    });
+    res.json({ success: true, data: list.map(o => ({ id: o.id, name: o.name, city: o.city, isActive: o.isActive, agentCount: o._count ? o._count.agents : 0 })) });
   } catch (e) {
     res.status(500).json({ success: false, message: "Erreur serveur" });
   }
@@ -35,6 +42,7 @@ router.patch("/:id", authMiddleware, requireOwner, async (req, res) => {
     const updated = await prisma.agentOffice.update({ where: { id: parseInt(id) }, data: { name: name !== undefined ? name : undefined, city: city !== undefined ? city : undefined, isActive: isActive !== undefined ? isActive : undefined } });
     res.json({ success: true, data: { id: updated.id, name: updated.name, city: updated.city, isActive: updated.isActive } });
   } catch (e) {
+    if (e.code === "P2002") return res.status(409).json({ success: false, message: "Nom déjà existant" });
     res.status(500).json({ success: false, message: "Erreur serveur" });
   }
 });

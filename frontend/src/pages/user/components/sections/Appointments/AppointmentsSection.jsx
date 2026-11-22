@@ -306,7 +306,7 @@ const AppointmentsSection = () => {
                   <AppointmentActions>
                     <StatusBadge 
                       style={{
-                        backgroundColor: slot.isAvailable ? '#10b981' : '#ef4444',
+                        backgroundColor: slot.isAvailable ? 'var(--adm-accent)' : 'var(--adm-danger)',
                         color: 'white'
                       }}
                     >
@@ -321,7 +321,7 @@ const AppointmentsSection = () => {
                       disabled={isCreating}
                       style={{
                         padding: '0.5rem 1rem',
-                        backgroundColor: '#3b82f6',
+                        backgroundColor: 'var(--adm-info)',
                         color: 'white',
                         border: 'none',
                         borderRadius: '0.5rem',
@@ -334,7 +334,7 @@ const AppointmentsSection = () => {
                     </button>
                   ) : (
                     <span style={{ 
-                      color: '#9ca3af', 
+                      color: 'var(--adm-subtle)', 
                       fontSize: '0.875rem',
                       fontStyle: 'italic'
                     }}>

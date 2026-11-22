@@ -10,7 +10,8 @@ router.get('/stats', authMiddleware, requireStaff, requireSection('payments'), a
   try {
     const payments = await prisma.payment.findMany({ select: { amount: true, status: true, userId: true } });
     const collected = payments.filter(p => p.status === 'PAID').reduce((s, p) => s + (p.amount || 0), 0);
-    const dossiers = await prisma.dossier.findMany({ select: { agreedFee: true, userId: true } });
+    // Uniquement les dossiers d'étudiants (role USER), comme le reste de l'admin
+    const dossiers = await prisma.dossier.findMany({ where: { user: { role: 'USER' } }, select: { agreedFee: true, userId: true } });
     const agreedFees = dossiers.reduce((s, d) => s + (d.agreedFee ? parseFloat(d.agreedFee) : 0), 0);
     const outstanding = Math.max(agreedFees - collected, 0);
     res.json({ success: true, data: { collected, outstanding, agreedFees, expenses: 0, totalIncome: collected } });

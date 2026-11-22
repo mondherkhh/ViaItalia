@@ -50,10 +50,10 @@ const pulse = keyframes`
 
 const glow = keyframes`
   0%, 100% {
-    box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--adm-accent) 30%, transparent);
   }
   50% {
-    box-shadow: 0 0 40px rgba(34, 197, 94, 0.6);
+    box-shadow: 0 0 40px color-mix(in srgb, var(--adm-accent) 60%, transparent);
   }
 `;
 
@@ -133,7 +133,7 @@ export const HeaderSection = styled.div`
 export const DossierTitle = styled.h1`
   font-size: 2.5rem;
   font-weight: 700;
-  background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #ec4899 100%);
+  background: linear-gradient(135deg, var(--adm-info) 0%, var(--adm-purple) 50%, var(--adm-purple) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -163,20 +163,20 @@ export const DossierTitle = styled.h1`
  */
 
 export const MainCard = styled.div`
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--adm-text) 8%, transparent);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 15%, transparent);
   border-radius: 24px;
   padding: 3rem 2.5rem;
   margin-bottom: 2.5rem;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--adm-text) 30%, transparent);
   overflow: visible;
   animation: ${css`${slideUp} 0.8s ease-out 0.1s both`};
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
-    border-color: rgba(255, 255, 255, 0.25);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+    border-color: color-mix(in srgb, var(--adm-text) 25%, transparent);
+    box-shadow: 0 30px 80px color-mix(in srgb, var(--adm-text) 40%, transparent);
   }
 
   @media (max-width: 768px) {
@@ -240,7 +240,7 @@ export const StepCircle = styled.div`
   align-items: center;
   justify-content: center;
   font-size: 2.5rem;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 15px 40px color-mix(in srgb, var(--adm-text) 30%, transparent);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
@@ -249,37 +249,37 @@ export const StepCircle = styled.div`
     switch (props.status) {
       case 'success':
         return css`
-          background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-          box-shadow: 0 15px 40px rgba(16, 185, 129, 0.4);
+          background: linear-gradient(135deg, var(--adm-accent) 0%, var(--accent-hover) 100%);
+          box-shadow: 0 15px 40px color-mix(in srgb, var(--adm-accent) 40%, transparent);
           animation: ${glow} 2s ease-in-out infinite;
           
           &:hover {
             transform: translateY(-4px) scale(1.05);
-            box-shadow: 0 20px 50px rgba(16, 185, 129, 0.5);
+            box-shadow: 0 20px 50px color-mix(in srgb, var(--adm-accent) 50%, transparent);
           }
         `;
       case 'warning':
         return css`
-          background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-          box-shadow: 0 15px 40px rgba(59, 130, 246, 0.3);
+          background: linear-gradient(135deg, var(--adm-info) 0%, var(--adm-info) 100%);
+          box-shadow: 0 15px 40px color-mix(in srgb, var(--adm-info) 30%, transparent);
           animation: ${pulse} 2s ease-in-out infinite;
           
           &:hover {
             transform: translateY(-4px) scale(1.05);
-            box-shadow: 0 20px 50px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 20px 50px color-mix(in srgb, var(--adm-info) 40%, transparent);
           }
         `;
       default:
         return css`
-          background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+          background: linear-gradient(135deg, var(--adm-muted) 0%, var(--adm-muted) 100%);
           opacity: ${props['data-locked'] === 'true' ? '0.5' : '1'};
           cursor: ${props['data-locked'] === 'true' ? 'not-allowed' : 'default'};
-          box-shadow: 0 15px 40px rgba(107, 114, 128, 0.2);
+          box-shadow: 0 15px 40px color-mix(in srgb, var(--adm-muted) 20%, transparent);
 
           &:hover {
             ${!props['data-locked'] ? css`
               transform: translateY(-4px) scale(1.05);
-              box-shadow: 0 20px 50px rgba(107, 114, 128, 0.3);
+              box-shadow: 0 20px 50px color-mix(in srgb, var(--adm-muted) 30%, transparent);
             ` : ''}
           }
         `;
@@ -310,9 +310,9 @@ export const StepCircle = styled.div`
  */
 
 export const DossierProgress = styled.div`
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--adm-text) 5%, transparent);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 10%, transparent);
   border-radius: 16px;
   padding: 2rem;
   margin-top: 2rem;
@@ -320,8 +320,8 @@ export const DossierProgress = styled.div`
   transition: all 0.4s ease;
 
   &:hover {
-    border-color: rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.08);
+    border-color: color-mix(in srgb, var(--adm-text) 15%, transparent);
+    background: color-mix(in srgb, var(--adm-text) 8%, transparent);
   }
 
   @media (max-width: 768px) {
@@ -337,7 +337,7 @@ export const DossierProgress = styled.div`
 `;
 
 export const ProgressText = styled.div`
-  color: #e5e7eb;
+  color: var(--adm-muted);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.3px;
@@ -351,13 +351,13 @@ export const ProgressText = styled.div`
 `;
 
 export const ProgressBar = styled.div`
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--adm-text) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 10%, transparent);
   border-radius: 12px;
   height: 16px;
   overflow: hidden;
   margin: 1rem 0;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 2px 4px color-mix(in srgb, var(--adm-text) 20%, transparent);
   position: relative;
 
   &::before {
@@ -367,7 +367,7 @@ export const ProgressBar = styled.div`
     left: 0;
     bottom: 0;
     right: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--adm-text) 10%, transparent), transparent);
     animation: ${css`${shimmer} 2s infinite`};
   }
   
@@ -380,11 +380,11 @@ export const ProgressBar = styled.div`
 
 export const ProgressFill = styled.div`
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+  background: linear-gradient(90deg, var(--adm-info) 0%, var(--adm-purple) 50%, var(--adm-purple) 100%);
   border-radius: 12px;
   transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
   width: ${props => props.percentage || 0}%;
-  box-shadow: 0 0 20px rgba(59, 130, 246, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--adm-info) 50%, transparent), inset 0 0 10px color-mix(in srgb, var(--adm-text) 20%, transparent);
   position: relative;
   overflow: hidden;
 
@@ -395,7 +395,7 @@ export const ProgressFill = styled.div`
     left: 0;
     bottom: 0;
     right: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--adm-text) 30%, transparent), transparent);
     animation: ${css`${shimmer} 1.5s infinite`};
   }
 `;
@@ -420,38 +420,38 @@ export const StepStatus = styled.span`
     switch (props.status) {
       case 'success':
         return `
-          background: rgba(16, 185, 129, 0.2);
-          color: #10b981;
-          border: 1.5px solid rgba(16, 185, 129, 0.4);
-          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+          background: color-mix(in srgb, var(--adm-accent) 20%, transparent);
+          color: var(--adm-accent);
+          border: 1.5px solid color-mix(in srgb, var(--adm-accent) 40%, transparent);
+          box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-accent) 15%, transparent);
 
           &:hover {
-            border-color: rgba(16, 185, 129, 0.6);
-            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+            border-color: color-mix(in srgb, var(--adm-accent) 60%, transparent);
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--adm-accent) 25%, transparent);
           }
         `;
       case 'warning':
         return `
-          background: rgba(59, 130, 246, 0.2);
-          color: #60a5fa;
-          border: 1.5px solid rgba(59, 130, 246, 0.4);
-          box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+          background: color-mix(in srgb, var(--adm-info) 20%, transparent);
+          color: var(--adm-info);
+          border: 1.5px solid color-mix(in srgb, var(--adm-info) 40%, transparent);
+          box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-info) 15%, transparent);
 
           &:hover {
-            border-color: rgba(59, 130, 246, 0.6);
-            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.25);
+            border-color: color-mix(in srgb, var(--adm-info) 60%, transparent);
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--adm-info) 25%, transparent);
           }
         `;
       default:
         return `
-          background: rgba(107, 114, 128, 0.2);
-          color: #9ca3af;
-          border: 1.5px solid rgba(107, 114, 128, 0.3);
-          box-shadow: 0 4px 12px rgba(107, 114, 128, 0.1);
+          background: color-mix(in srgb, var(--adm-muted) 20%, transparent);
+          color: var(--adm-subtle);
+          border: 1.5px solid color-mix(in srgb, var(--adm-muted) 30%, transparent);
+          box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-muted) 10%, transparent);
 
           &:hover {
-            border-color: rgba(107, 114, 128, 0.5);
-            box-shadow: 0 6px 16px rgba(107, 114, 128, 0.2);
+            border-color: color-mix(in srgb, var(--adm-muted) 50%, transparent);
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--adm-muted) 20%, transparent);
           }
         `;
     }
@@ -466,14 +466,14 @@ export const StepStatus = styled.span`
 
 export const DossierDetailRow = styled.div`
   padding: 1.5rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--adm-text) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 8%, transparent);
   border-radius: 12px;
   transition: all 0.3s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--adm-text) 6%, transparent);
+    border-color: color-mix(in srgb, var(--adm-text) 12%, transparent);
   }
   
   @media (max-width: 768px) {
@@ -487,7 +487,7 @@ export const DossierDetailRow = styled.div`
 `;
 
 export const DossierDetailLabel = styled.p`
-  color: #9ca3af;
+  color: var(--adm-subtle);
   font-size: 0.875rem;
   font-weight: 500;
   margin-bottom: 0.5rem;
@@ -502,13 +502,13 @@ export const DossierDetailLabel = styled.p`
 `;
 
 export const DossierDetailValue = styled.p`
-  color: #f3f4f6;
+  color: var(--adm-text);
   font-size: 1.125rem;
   font-weight: 600;
   transition: color 0.3s ease;
 
   ${DossierDetailRow}:hover & {
-    color: #ffffff;
+    color: var(--adm-text);
   }
   
   @media (max-width: 480px) {
@@ -573,7 +573,7 @@ export const EmptyStateIcon = styled.div`
 
 export const EmptyStateText = styled.div`
   h3 {
-    color: #f3f4f6;
+    color: var(--adm-text);
     font-size: 1.5rem;
     font-weight: 700;
     margin-bottom: 0.75rem;
@@ -585,7 +585,7 @@ export const EmptyStateText = styled.div`
   }
 
   p {
-    color: #9ca3af;
+    color: var(--adm-subtle);
     font-size: 1.125rem;
     line-height: 1.6;
     
@@ -609,9 +609,9 @@ export const StepsContainer = styled.div`
 `;
 
 export const StepCard = styled.div`
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--adm-text) 5%, transparent);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 10%, transparent);
   border-radius: 16px;
   padding: 1.5rem;
   cursor: ${props => props['data-locked'] === 'true' ? 'not-allowed' : 'pointer'};
@@ -624,32 +624,32 @@ export const StepCard = styled.div`
     if (props['data-locked'] === 'true') {
       return css`
         opacity: 0.6;
-        border-color: rgba(251, 191, 36, 0.3);
+        border-color: color-mix(in srgb, var(--adm-warning) 30%, transparent);
       `;
     }
     
     switch (props.status) {
       case 'success':
         return css`
-          border-color: rgba(34, 197, 94, 0.3);
+          border-color: color-mix(in srgb, var(--adm-accent) 30%, transparent);
           &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(34, 197, 94, 0.2);
+            box-shadow: 0 8px 25px color-mix(in srgb, var(--adm-accent) 20%, transparent);
           }
         `;
       case 'warning':
         return css`
-          border-color: rgba(251, 191, 36, 0.3);
+          border-color: color-mix(in srgb, var(--adm-warning) 30%, transparent);
           &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(251, 191, 36, 0.2);
+            box-shadow: 0 8px 25px color-mix(in srgb, var(--adm-warning) 20%, transparent);
           }
         `;
       default:
         return css`
           &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 25px color-mix(in srgb, var(--adm-text) 10%, transparent);
           }
         `;
     }
@@ -696,7 +696,7 @@ export const StepTitle = styled.div`
   
   font-size: 1.25rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--adm-text);
   
   @media (max-width: 480px) {
     font-size: 1rem;
@@ -707,7 +707,7 @@ export const StepTitle = styled.div`
 `;
 
 export const StepDescription = styled.p`
-  color: #a0a0a0;
+  color: var(--adm-muted);
   font-size: 0.95rem;
   margin-bottom: 0.5rem;
   line-height: 1.5;
@@ -719,7 +719,7 @@ export const StepDescription = styled.p`
 `;
 
 export const StepTime = styled.div`
-  color: #6b7280;
+  color: var(--adm-muted);
   font-size: 0.875rem;
   margin-bottom: 1rem;
   
@@ -754,36 +754,36 @@ export const StepButton = styled.button`
     switch (props.variant) {
       case 'primary':
         return `
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, var(--adm-accent) 0%, var(--accent-hover) 100%);
           color: white;
           
           &:hover:not(:disabled) {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            box-shadow: 0 8px 25px color-mix(in srgb, var(--adm-accent) 40%, transparent);
           }
         `;
       case 'secondary':
         return `
-          background: rgba(255, 255, 255, 0.1);
+          background: color-mix(in srgb, var(--adm-text) 10%, transparent);
           color: white;
-          border: 1px solid rgba(255, 255, 255, 0.2);
+          border: 1px solid color-mix(in srgb, var(--adm-text) 20%, transparent);
           
           &:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.15);
+            background: color-mix(in srgb, var(--adm-text) 15%, transparent);
             transform: translateY(-2px);
           }
         `;
       case 'success':
         return `
-          background: rgba(34, 197, 94, 0.2);
-          color: #22c55e;
-          border: 1px solid rgba(34, 197, 94, 0.3);
+          background: color-mix(in srgb, var(--adm-accent) 20%, transparent);
+          color: var(--adm-accent);
+          border: 1px solid color-mix(in srgb, var(--adm-accent) 30%, transparent);
         `;
       default:
         return `
-          background: rgba(107, 114, 128, 0.2);
-          color: #6b7280;
-          border: 1px solid rgba(107, 114, 128, 0.3);
+          background: color-mix(in srgb, var(--adm-muted) 20%, transparent);
+          color: var(--adm-muted);
+          border: 1px solid color-mix(in srgb, var(--adm-muted) 30%, transparent);
         `;
     }
   }}
@@ -811,9 +811,9 @@ export const StepButton = styled.button`
 `;
 
 export const ErrorMessage = styled.div`
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--adm-danger) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--adm-danger) 30%, transparent);
+  color: var(--adm-danger);
   padding: 1rem;
   border-radius: 8px;
   margin-bottom: 1.5rem;

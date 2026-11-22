@@ -126,7 +126,7 @@ const ContractSection = () => {
                 color: #2980b9;
                 font-weight: bold;
                 margin: 15px 0;
-                text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+                text-shadow: 1px 1px 2px color-mix(in srgb, var(--adm-text) 10%, transparent);
             }
             
             .section {
@@ -135,7 +135,7 @@ const ContractSection = () => {
                 background: #f8f9fa;
                 border-left: 5px solid #3498db;
                 border-radius: 5px;
-                box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+                box-shadow: 0 2px 5px color-mix(in srgb, var(--adm-text) 10%, transparent);
             }
             
             .section h3 {
@@ -187,10 +187,10 @@ const ContractSection = () => {
             .client-info {
                 margin: 30px 0;
                 padding: 25px;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                background: linear-gradient(135deg, var(--adm-accent) 0%, var(--accent-hover) 100%);
                 color: white;
                 border-radius: 10px;
-                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+                box-shadow: 0 4px 15px color-mix(in srgb, var(--adm-accent) 30%, transparent);
             }
             
             .client-info h3 {
@@ -394,7 +394,7 @@ const ContractSection = () => {
     <div className="min-h-screen w-full space-y-6 py-6 px-0">
      <div style={{ textAlign: 'center' }}>
                  <ContractTitle>Gestion du Contrat</ContractTitle>
-                 <p style={{ color: '#d1d5db', fontSize: '1.125rem', marginTop: '0.5rem' }}>
+                 <p style={{ color: 'var(--adm-border)', fontSize: '1.125rem', marginTop: '0.5rem' }}>
 Vous pouvez consulter votre contrat modèle ci-dessous et le télécharger pour le signer.
 
                  </p>

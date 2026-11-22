@@ -1,14 +1,14 @@
 import styled from 'styled-components';
 
 /* Dark mode : ton app ajoute la classe "theme-dark" sur <body> */
-const DARK = `body.theme-dark &`;
+const DARK = `&`;
 
 /* ───────── Titre & en-tête ───────── */
 
 export const AppointmentsTitle = styled.h1`
   font-size: 2.25rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #10b981 0%, #059669 60%, #047857 100%);
+  background: linear-gradient(135deg, var(--adm-accent) 0%, var(--accent-hover) 60%, var(--accent-hover) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -68,7 +68,7 @@ export const AppointmentsSubHeader = styled.div`
 export const AppointmentsSubTitle = styled.h3`
   font-size: 1.125rem;
   font-weight: 700;
-  color: #111827;
+  color: var(--adm-text);
   margin: 0;
   display: flex;
   align-items: center;
@@ -79,11 +79,11 @@ export const AppointmentsSubTitle = styled.h3`
     width: 4px;
     height: 1.1em;
     border-radius: 4px;
-    background: linear-gradient(180deg, #10b981, #059669);
+    background: linear-gradient(180deg, var(--adm-accent), var(--accent-hover));
   }
 
-  ${DARK} {
-    color: #f3f4f6;
+   {
+    color: var(--adm-text);
   }
 
   @media (max-width: 480px) {
@@ -94,7 +94,7 @@ export const AppointmentsSubTitle = styled.h3`
 export const AppointmentsListHeader = styled.h3`
   font-size: 1.125rem;
   font-weight: 700;
-  color: #111827;
+  color: var(--adm-text);
   margin: 0 0 1rem 0;
   display: flex;
   align-items: center;
@@ -105,11 +105,11 @@ export const AppointmentsListHeader = styled.h3`
     width: 4px;
     height: 1.1em;
     border-radius: 4px;
-    background: linear-gradient(180deg, #10b981, #059669);
+    background: linear-gradient(180deg, var(--adm-accent), var(--accent-hover));
   }
 
-  ${DARK} {
-    color: #f3f4f6;
+   {
+    color: var(--adm-text);
   }
 
   @media (max-width: 480px) {
@@ -118,7 +118,7 @@ export const AppointmentsListHeader = styled.h3`
 `;
 
 export const ToggleButton = styled.button`
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, var(--adm-accent), var(--accent-hover));
   border: none;
   border-radius: 999px;
   padding: 0.6rem 1.25rem;
@@ -126,12 +126,12 @@ export const ToggleButton = styled.button`
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--adm-accent) 25%, transparent);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
     transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--adm-accent) 35%, transparent);
   }
 
   &:active {
@@ -151,16 +151,16 @@ export const BookingForm = styled.form`
   flex-direction: column;
   gap: 1rem;
   padding: 1.5rem;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
   border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(17, 24, 39, 0.06);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--adm-text) 6%, transparent);
   margin-bottom: 1.5rem;
   animation: slideDown 0.3s ease;
 
-  ${DARK} {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.1);
+   {
+    background: color-mix(in srgb, var(--adm-text) 4%, transparent);
+    border-color: color-mix(in srgb, var(--adm-text) 10%, transparent);
     box-shadow: none;
   }
 
@@ -201,33 +201,33 @@ export const FormLabel = styled.label`
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #4b5563;
+  color: var(--adm-muted);
 
-  ${DARK} {
-    color: #d1d5db;
+   {
+    color: var(--adm-text);
   }
 `;
 
 const fieldBase = `
   width: 100%;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
   border-radius: 10px;
   padding: 0.75rem 1rem;
-  color: #111827;
+  color: var(--adm-text);
   font-size: 0.95rem;
   font-family: inherit;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 
   &::placeholder {
-    color: #9ca3af;
+    color: var(--adm-subtle);
   }
 
   &:focus {
     outline: none;
-    background: #fff;
-    border-color: #10b981;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+    background: var(--adm-panel);
+    border-color: var(--adm-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--adm-accent) 15%, transparent);
   }
 
   &:disabled {
@@ -235,21 +235,21 @@ const fieldBase = `
     cursor: not-allowed;
   }
 
-  body.theme-dark & {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.14);
-    color: #f3f4f6;
+  & {
+    background: color-mix(in srgb, var(--adm-text) 6%, transparent);
+    border-color: color-mix(in srgb, var(--adm-text) 14%, transparent);
+    color: var(--adm-text);
     color-scheme: dark;
   }
 
-  body.theme-dark &::placeholder {
-    color: rgba(255, 255, 255, 0.45);
+  &::placeholder {
+    color: color-mix(in srgb, var(--adm-text) 45%, transparent);
   }
 
-  body.theme-dark &:focus {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: #10b981;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
+  &:focus {
+    background: color-mix(in srgb, var(--adm-text) 10%, transparent);
+    border-color: var(--adm-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--adm-accent) 22%, transparent);
   }
 
   @media (max-width: 768px) {
@@ -267,13 +267,13 @@ export const FormSelect = styled.select`
   cursor: pointer;
 
   option {
-    background: #fff;
-    color: #111827;
+    background: var(--adm-panel);
+    color: var(--adm-text);
   }
 
-  body.theme-dark & option {
-    background: #111827;
-    color: #f3f4f6;
+  & option {
+    background: var(--adm-text);
+    color: var(--adm-text);
   }
 `;
 
@@ -284,7 +284,7 @@ export const FormTextarea = styled.textarea`
 `;
 
 export const SubmitButton = styled.button`
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, var(--adm-accent), var(--accent-hover));
   border: none;
   border-radius: 12px;
   padding: 0.8rem 1.5rem;
@@ -296,12 +296,12 @@ export const SubmitButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--adm-accent) 25%, transparent);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 10px 25px color-mix(in srgb, var(--adm-accent) 35%, transparent);
   }
 
   &:active:not(:disabled) {
@@ -346,11 +346,11 @@ export const AppointmentsList = styled.div`
 
 export const AppointmentCard = styled.div`
   position: relative;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
   border-radius: 16px;
   padding: 1.125rem 1.25rem 1.125rem 1.5rem;
-  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.05);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--adm-text) 5%, transparent);
   overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   animation: fadeInUp 0.3s ease;
@@ -363,25 +363,25 @@ export const AppointmentCard = styled.div`
     top: 0;
     bottom: 0;
     width: 4px;
-    background: linear-gradient(180deg, #10b981, #059669);
+    background: linear-gradient(180deg, var(--adm-accent), var(--accent-hover));
   }
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 28px rgba(17, 24, 39, 0.1);
-    border-color: rgba(16, 185, 129, 0.35);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--adm-text) 10%, transparent);
+    border-color: color-mix(in srgb, var(--adm-accent) 35%, transparent);
   }
 
-  ${DARK} {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.1);
+   {
+    background: color-mix(in srgb, var(--adm-text) 4%, transparent);
+    border-color: color-mix(in srgb, var(--adm-text) 10%, transparent);
     box-shadow: none;
   }
 
-  ${DARK}:hover {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(16, 185, 129, 0.45);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+  :hover {
+    background: color-mix(in srgb, var(--adm-text) 7%, transparent);
+    border-color: color-mix(in srgb, var(--adm-accent) 45%, transparent);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--adm-text) 40%, transparent);
   }
 
   @keyframes fadeInUp {
@@ -452,32 +452,32 @@ export const StatusBadge = styled.span`
     switch (props.status) {
       case 'CONFIRMED':
         return `
-          background: rgba(16, 185, 129, 0.12);
-          color: #059669;
+          background: color-mix(in srgb, var(--adm-accent) 12%, transparent);
+          color: var(--accent-hover);
         `;
       case 'CANCELLED':
         return `
-          background: rgba(239, 68, 68, 0.12);
-          color: #dc2626;
+          background: color-mix(in srgb, var(--adm-danger) 12%, transparent);
+          color: var(--adm-danger);
         `;
       case 'PENDING':
       default:
         return `
           background: rgba(245, 158, 11, 0.14);
-          color: #d97706;
+          color: var(--adm-warning);
         `;
     }
   }}
 
-  ${DARK} {
+   {
     ${props => {
       switch (props.status) {
         case 'CONFIRMED':
-          return `background: rgba(16, 185, 129, 0.2); color: #34d399;`;
+          return `background: color-mix(in srgb, var(--adm-accent) 20%, transparent); color: var(--adm-accent);`;
         case 'CANCELLED':
-          return `background: rgba(239, 68, 68, 0.2); color: #f87171;`;
+          return `background: color-mix(in srgb, var(--adm-danger) 20%, transparent); color: var(--adm-danger);`;
         default:
-          return `background: rgba(245, 158, 11, 0.2); color: #fbbf24;`;
+          return `background: color-mix(in srgb, var(--adm-warning) 20%, transparent); color: var(--adm-warning);`;
       }
     }}
   }
@@ -486,12 +486,12 @@ export const StatusBadge = styled.span`
 export const AppointmentTitle = styled.h4`
   font-size: 1.05rem;
   font-weight: 700;
-  color: #111827;
+  color: var(--adm-text);
   margin: 0 0 0.4rem 0;
   overflow-wrap: anywhere;
 
-  ${DARK} {
-    color: #f3f4f6;
+   {
+    color: var(--adm-text);
   }
 
   @media (max-width: 480px) {
@@ -507,15 +507,15 @@ export const AppointmentDetails = styled.div`
 
 export const AppointmentDetail = styled.p`
   font-size: 0.875rem;
-  color: #6b7280;
+  color: var(--adm-muted);
   margin: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   overflow-wrap: anywhere;
 
-  ${DARK} {
-    color: #9ca3af;
+   {
+    color: var(--adm-subtle);
   }
 
   @media (max-width: 480px) {
@@ -528,37 +528,37 @@ export const DetailIcon = styled.span`
   align-items: center;
   justify-content: center;
   font-size: 0.875rem;
-  color: #10b981;
+  color: var(--adm-accent);
 `;
 
 export const CancelButton = styled.button`
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: color-mix(in srgb, var(--adm-danger) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--adm-danger) 35%, transparent);
   border-radius: 999px;
   padding: 0.4rem 0.9rem;
-  color: #dc2626;
+  color: var(--adm-danger);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    background: linear-gradient(135deg, #ef4444, #dc2626);
+    background: linear-gradient(135deg, var(--adm-danger), var(--adm-danger));
     border-color: transparent;
     color: #fff;
-    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--adm-danger) 30%, transparent);
   }
 
   &:active {
     transform: scale(0.97);
   }
 
-  ${DARK} {
-    color: #f87171;
-    background: rgba(239, 68, 68, 0.15);
+   {
+    color: var(--adm-danger);
+    background: color-mix(in srgb, var(--adm-danger) 15%, transparent);
   }
 
-  ${DARK}:hover {
+  :hover {
     color: #fff;
   }
 
@@ -574,12 +574,12 @@ export const StatusText = styled.span`
   ${props => {
     switch (props.status) {
       case 'CONFIRMED':
-        return `color: #059669;`;
+        return `color: var(--accent-hover);`;
       case 'CANCELLED':
-        return `color: #dc2626;`;
+        return `color: var(--adm-danger);`;
       case 'PENDING':
       default:
-        return `color: #d97706;`;
+        return `color: var(--adm-warning);`;
     }
   }}
 `;
@@ -589,15 +589,15 @@ export const StatusText = styled.span`
 export const EmptyState = styled.div`
   text-align: center;
   padding: 2.5rem 1.5rem;
-  color: #6b7280;
-  background: #f9fafb;
-  border: 1.5px dashed #d1d5db;
+  color: var(--adm-muted);
+  background: var(--adm-surface);
+  border: 1.5px dashed var(--adm-border);
   border-radius: 16px;
 
-  ${DARK} {
-    color: rgba(255, 255, 255, 0.7);
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.15);
+   {
+    color: color-mix(in srgb, var(--adm-text) 70%, transparent);
+    background: color-mix(in srgb, var(--adm-text) 3%, transparent);
+    border-color: color-mix(in srgb, var(--adm-text) 15%, transparent);
   }
 
   @media (max-width: 480px) {
@@ -623,11 +623,11 @@ export const EmptyStateText = styled.p`
 
   &:first-of-type {
     font-weight: 600;
-    color: #374151;
+    color: var(--adm-text);
   }
 
-  ${DARK}:first-of-type {
-    color: #e5e7eb;
+  :first-of-type {
+    color: var(--adm-text);
   }
 
   &:not(:last-child) {
@@ -661,18 +661,18 @@ export const NotificationMessage = styled.div`
     switch (props.type) {
       case 'success':
         return `
-          background: linear-gradient(135deg, #10b981, #059669);
-          box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+          background: linear-gradient(135deg, var(--adm-accent), var(--accent-hover));
+          box-shadow: 0 8px 24px color-mix(in srgb, var(--adm-accent) 35%, transparent);
         `;
       case 'error':
         return `
-          background: linear-gradient(135deg, #ef4444, #dc2626);
-          box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35);
+          background: linear-gradient(135deg, var(--adm-danger), var(--adm-danger));
+          box-shadow: 0 8px 24px color-mix(in srgb, var(--adm-danger) 35%, transparent);
         `;
       default:
         return `
-          background: linear-gradient(135deg, #6b7280, #4b5563);
-          box-shadow: 0 8px 24px rgba(107, 114, 128, 0.35);
+          background: linear-gradient(135deg, var(--adm-muted), var(--adm-muted));
+          box-shadow: 0 8px 24px color-mix(in srgb, var(--adm-muted) 35%, transparent);
         `;
     }
   }}

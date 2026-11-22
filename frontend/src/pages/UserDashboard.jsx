@@ -15,21 +15,22 @@ import {
   FiX
 } from "react-icons/fi";
 import { DashboardContainer, MainContent } from "./user/styles/DashboardContainer.styles";
+import { ShellContent } from "../components/layout/shell.styles";
 
 // Import new components
-import { Header } from "./user/components/Header";
-import { Sidebar } from "./user/components/Sidebar";
-import { ContentArea } from "./user/components/ContentArea";
+import Header from "./user/components/Header/Header";
+import Sidebar from "./user/components/Sidebar/Sidebar";
+import ContentArea from "./user/components/ContentArea/ContentArea";
 
 // Import section components
-import { AppointmentsSection } from "./user/components/sections/Appointments";
-import { MessagingSection } from "./user/components/sections/Messaging";
-import { UniversitySection } from "./user/components/sections/University";
+import AppointmentsSection from "./user/components/sections/Appointments/AppointmentsSection";
+import MessagingSection from "./user/components/sections/Messaging/MessagingSection";
+import UniversitySection from "./user/components/sections/University/UniversitySection";
 import ContractSection from "./user/components/sections/Contract/ContractSection";
 import DossierSection from "./user/components/sections/Dossier/DossierSection";
 import ProfileSection from "./user/components/sections/Profile/ProfileSection";
 import DashboardSection from "./user/components/sections/Dashboard/DashboardSection";
-import { PaymentSection } from "./user/components/sections/Payment";
+import PaymentSection from "./user/components/sections/Payment/PaymentSection";
 import ReceiptsSection from "./user/components/sections/Receipts/ReceiptsSection";
 import NotificationsPage from "./user/components/sections/Notifications/NotificationsPage";
 import ReviewsSection from "./user/components/sections/Reviews/ReviewsSection";
@@ -102,26 +103,17 @@ const UserDashboard = () => {
           width: 42px;
           height: 42px;
           padding: 0;
-          border: 1px solid var(--border, #dbe4ea);
+          border: 1px solid var(--adm-border);
           border-radius: 12px;
-          background: var(--surface, #ffffff);
-          color: var(--text, #111827);
-          box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+          background: var(--adm-surface);
+          color: var(--adm-text);
           z-index: 1201;
           cursor: pointer;
         }
 
-        :root[data-theme="dark"] .client-mobile-menu-button,
-        body.theme-dark .client-mobile-menu-button {
-          background: #138a5b;
-          color: #ffffff;
-          border-color: #69e6b0;
-          box-shadow: 0 8px 24px rgba(19, 138, 91, 0.42);
-        }
-
-        :root[data-theme="dark"] .client-mobile-menu-button:hover,
-        body.theme-dark .client-mobile-menu-button:hover {
-          background: #20c875;
+        .client-mobile-menu-button:hover {
+          background: var(--adm-accent-soft);
+          color: var(--adm-accent);
         }
 
         .client-mobile-menu-button svg {
@@ -134,7 +126,7 @@ const UserDashboard = () => {
           display: block;
           position: fixed;
           inset: 0;
-          background: rgba(0, 0, 0, 0.35);
+          background: rgba(10, 20, 15, 0.3);
           z-index: 1198;
         }
 
@@ -150,11 +142,11 @@ const UserDashboard = () => {
           max-height: calc(100vh - 8rem);
           overflow-y: auto;
           padding: 0.65rem 0.45rem;
-          border: 1px solid var(--border, #dbe4ea);
+          border: 1px solid var(--adm-border);
           border-radius: 16px;
-          background: var(--surface, #ffffff);
-          color: var(--text, #111827);
-          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
+          background: var(--adm-panel);
+          color: var(--adm-text);
+          box-shadow: var(--adm-shadow);
           z-index: 1200;
         }
 
@@ -173,9 +165,19 @@ const UserDashboard = () => {
           cursor: pointer;
         }
 
+        .client-mobile-menu-item {
+          color: var(--adm-muted);
+        }
+
+        .client-mobile-menu-item:hover {
+          background: var(--adm-hover);
+          color: var(--adm-text);
+        }
+
         .client-mobile-menu-item.active {
-          background: rgba(19, 138, 91, 0.12);
-          color: var(--green, #138a5b);
+          background: var(--adm-accent-soft);
+          color: var(--adm-accent);
+          font-weight: 600;
         }
 
         .client-mobile-menu-item svg {
@@ -309,10 +311,10 @@ const UserDashboard = () => {
             title="Tableau de Bord"
             subtitle="Bienvenue sur votre espace personnel"
           >
-            <div className="text-white text-center py-12">
-              <FiHome className="text-4xl mb-4 mx-auto" aria-hidden="true" />
-              <h3 className="text-xl font-semibold mb-2">Bienvenue!</h3>
-              <p className="text-gray-400">
+            <div style={{ color: 'var(--adm-text)', textAlign: 'center', padding: '3rem 0' }}>
+              <FiHome size={40} style={{ margin: '0 auto 1rem', display: 'block' }} aria-hidden="true" />
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '0.5rem' }}>Bienvenue!</h3>
+              <p style={{ color: 'var(--adm-muted)' }}>
                 Sélectionnez une section dans le menu pour commencer.
               </p>
             </div>
@@ -323,63 +325,67 @@ const UserDashboard = () => {
 
   return (
     <DashboardContainer>
-      <div className="client-header-wrap">
-        <button
-          type="button"
-          className="client-mobile-menu-button"
-          onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
-          aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
-          aria-expanded={mobileMenuOpen}
-        >
-          {mobileMenuOpen ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
-        </button>
-
-        {mobileMenuOpen && (
-          <div
-            className="client-mobile-menu-backdrop"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-        )}
-
-        {mobileMenuOpen && (
-          <nav className="client-mobile-menu" aria-label="Navigation mobile">
-            {menuItems.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className={`client-mobile-menu-item ${activeMenu === item.id ? 'active' : ''}`}
-                onClick={() => {
-                  handleMenuClick(item.id);
-                  setMobileMenuOpen(false);
-                }}
-              >
-                {item.icon}
-                <span>{item.text}</span>
-              </button>
-            ))}
-          </nav>
-        )}
-
-        <Header 
-          onLogout={handleLogout}
+      <div className="client-desktop-sidebar">
+        <Sidebar
           activeMenu={activeMenu}
           menuItems={menuItems}
           onMenuClick={handleMenuClick}
+          onLogout={handleLogout}
         />
       </div>
+
       <MainContent>
-        <div className="client-desktop-sidebar">
-          <Sidebar
+        <div className="client-header-wrap">
+          <button
+            type="button"
+            className="client-mobile-menu-button"
+            onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
+            aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
+          </button>
+
+          {mobileMenuOpen && (
+            <div
+              className="client-mobile-menu-backdrop"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+
+          {mobileMenuOpen && (
+            <nav className="client-mobile-menu" aria-label="Navigation mobile">
+              {menuItems.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={`client-mobile-menu-item ${activeMenu === item.id ? 'active' : ''}`}
+                  onClick={() => {
+                    handleMenuClick(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                >
+                  {item.icon}
+                  <span>{item.text}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+
+          <Header
+            onLogout={handleLogout}
             activeMenu={activeMenu}
             menuItems={menuItems}
             onMenuClick={handleMenuClick}
-            onLogout={handleLogout}
           />
         </div>
-        <ContentArea activeMenu={activeMenu}>
-          {renderContent()}
-        </ContentArea>
+
+        <ShellContent>
+          <ContentArea activeMenu={activeMenu}>
+            {renderContent()}
+          </ContentArea>
+        </ShellContent>
       </MainContent>
     </DashboardContainer>
   );

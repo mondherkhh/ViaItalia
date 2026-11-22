@@ -2,7 +2,7 @@ import styled from 'styled-components';
 
 export const ContentAreaWrapper = styled.main`
   flex: 1;
-  padding: 2rem;
+  padding: 1.25rem;
   margin-left: 0;
   margin-top: 0;
   margin-right: 0;
@@ -49,7 +49,7 @@ export const ContentHeader = styled.div`
 export const ContentTitle = styled.h1`
   font-size: 2.5rem;
   font-weight: 700;
-  color: var(--client-text, white);
+  color: var(--adm-text);
   margin-bottom: 0.5rem;
   line-height: 1.2;
   
@@ -64,7 +64,7 @@ export const ContentTitle = styled.h1`
 
 export const ContentSubtitle = styled.p`
   font-size: 1.1rem;
-  color: var(--client-muted, rgba(255, 255, 255, 0.8));
+  color: var(--adm-muted);
   margin: 0;
   line-height: 1.5;
   
@@ -135,8 +135,8 @@ export const ContentLoading = styled.div`
 export const ContentLoadingSpinner = styled.div`
   width: 50px;
   height: 50px;
-  border: 4px solid var(--client-border, rgba(255, 255, 255, 0.3));
-  border-top: 4px solid var(--client-text, #ffffff);
+  border: 4px solid var(--adm-border);
+  border-top: 4px solid var(--adm-text);
   border-radius: 50%;
   animation: spin 1s linear infinite;
   
@@ -147,7 +147,7 @@ export const ContentLoadingSpinner = styled.div`
 `;
 
 export const ContentLoadingText = styled.div`
-  color: var(--client-muted, rgba(255, 255, 255, 0.8));
+  color: var(--adm-muted);
   font-size: 1rem;
 `;
 
@@ -168,13 +168,13 @@ export const ContentErrorIcon = styled.div`
 `;
 
 export const ContentErrorMessage = styled.div`
-  color: #ff6b6b;
+  color: var(--adm-danger);
   font-size: 1.1rem;
   font-weight: 500;
 `;
 
 export const ContentErrorSubMessage = styled.div`
-  color: var(--client-muted, rgba(255, 255, 255, 0.7));
+  color: var(--adm-muted);
   font-size: 0.9rem;
   margin-top: 0.5rem;
 `;
@@ -196,12 +196,12 @@ export const ContentEmptyIcon = styled.div`
 `;
 
 export const ContentEmptyMessage = styled.div`
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--adm-muted);
   font-size: 1.1rem;
 `;
 
 export const ContentEmptySubMessage = styled.div`
-  color: var(--client-muted, rgba(255, 255, 255, 0.6));
+  color: var(--adm-muted);
   font-size: 0.9rem;
   margin-top: 0.5rem;
 `;

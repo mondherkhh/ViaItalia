@@ -5,682 +5,362 @@ const fadeIn = keyframes`
   to { opacity: 1; transform: translateY(0); }
 `;
 
-const slideIn = keyframes`
-  from { opacity: 0; transform: translateX(20px); }
-  to { opacity: 1; transform: translateX(0); }
-`;
+/* كل الألوان من tokens الأدمن (--adm-*) — الـ dark mode يجي من data-theme العام */
 
-/* MAIN WRAPPER - DASHBOARD INTEGRATION */
 export const MessagingContainer = styled.div`
-  display: flex;
-  height: calc(100vh - 80px); /* Account for header */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1rem;
+  height: calc(100vh - 8.5rem);
+  min-height: 420px;
   width: 100%;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-
-  margin: 0 auto;
-  padding: 20px;
-  max-width: calc(100vw - 240px); /* Account for sidebar */
   box-sizing: border-box;
+  font-family: var(--font-main);
+  color: var(--adm-text);
 
-  @media (min-width: 1024px) {
-    display: grid;
-    grid-template-columns: 1fr 320px;
-    max-width: calc(100vw - 240px);
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+    & > aside { display: none; }
   }
-
-  &&.messaging-root input::placeholder,
-  &&.messaging-root textarea::placeholder {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    opacity: 1 !important;
-  }
-
-  /* Only the pictured empty state is black in both modes. */
-  &&.messaging-root .messaging-empty-black,
-  &&.messaging-root .messaging-empty-black * {
-    color: #111111 !important;
-    -webkit-text-fill-color: #111111 !important;
-  }
-
-  /* Only the message composer input is black in both modes. */
-  &&.messaging-root input[aria-label="Message"] {
-    color: #111111 !important;
-    -webkit-text-fill-color: #111111 !important;
-  }
-
-  &&.messaging-root input[aria-label="Message"]::placeholder {
-    color: #111111 !important;
-    -webkit-text-fill-color: #111111 !important;
-    opacity: 1 !important;
-  }
-
-  /* Couleurs de texte des bulles (écrasent les règles globales) */
-  &&.messaging-root .msg-text-light,
-  &&.messaging-root .msg-text-light * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-  }
-
-  &&.messaging-root .msg-text-dark,
-  &&.messaging-root .msg-text-dark * {
-    color: #111111 !important;
-    -webkit-text-fill-color: #111111 !important;
-  }
-
   @media (max-width: 768px) {
-    height: calc(100dvh - 140px);
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-    padding: 8px;
+    height: calc(100dvh - 7rem);
   }
 `;
 
-/* CHAT CONTAINER - PROFESSIONAL */
 export const ChatContainer = styled.div`
-  background: linear-gradient(#1a1f2e);
+  background: var(--adm-panel);
   height: 100%;
-  width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
-  box-shadow: ${props => props.isDarkMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(0,0,0,0.1)'};
+  border-radius: 20px;
+  border: 1px solid var(--adm-border);
+  box-shadow: var(--adm-shadow);
   overflow: hidden;
-  backdrop-filter: blur(10px);
-  border: 1px solid ${props => props.isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.2)'};
 `;
 
-/* CHAT HEADER */
 export const ChatHeader = styled.div`
-  padding: 1.5rem;
-  background: linear-gradient(135deg, #2d5a3d 50%, #8b0000 100%);
-  color: #ffffff;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-
-  @media (max-width: 768px) {
-    padding: 1rem;
-  }
+  padding: 1.1rem 1.4rem;
+  background: var(--adm-panel);
+  border-bottom: 1px solid var(--adm-border);
+  @media (max-width: 768px) { padding: 0.9rem 1rem; }
 `;
 
 export const ChatTitle = styled.h2`
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.15rem;
+  font-weight: 700;
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-
-  @media (max-width: 768px) {
-    font-size: 1.25rem;
-  }
+  gap: 0.6rem;
+  color: var(--adm-text);
+  svg { color: var(--adm-accent); }
 `;
 
 export const ChatSubtitle = styled.p`
-  font-size: 0.875rem;
-  opacity: 0.9;
-  margin: 0.25rem 0 0 0;
+  font-size: 0.82rem;
+  color: var(--adm-muted);
+  margin: 0.25rem 0 0;
 `;
 
-/* MESSAGES AREA - DASHBOARD THEME */
 export const MessagesContainer = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 2rem 1.5rem;
+  padding: 1.25rem 1.4rem;
+  background: var(--adm-surface);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  background: ${props => props.isDarkMode ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)'};
-  background-image: ${props => props.isDarkMode
-    ? 'radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.02) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.02) 0%, transparent 50%), radial-gradient(circle at 40% 40%, rgba(102, 126, 234, 0.01) 0%, transparent 50%)'
-    : 'radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.05) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.05) 0%, transparent 50%), radial-gradient(circle at 40% 40%, rgba(102, 126, 234, 0.03) 0%, transparent 50%)'};
-  scroll-behavior: smooth;
-
-  &::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: ${props => props.isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.1)'};
-    border-radius: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: ${props => props.isDarkMode ? 'rgba(102, 126, 234, 0.4)' : 'rgba(102, 126, 234, 0.3)'};
-    border-radius: 4px;
-
-    &:hover {
-      background: ${props => props.isDarkMode ? 'rgba(102, 126, 234, 0.6)' : 'rgba(102, 126, 234, 0.5)'};
-    }
-  }
-
-  @media (max-width: 768px) {
-    padding: 1rem 0.75rem;
-    gap: 0.75rem;
-  }
-
-  @media (max-width: 480px) {
-    padding: 0.75rem 0.5rem;
-    gap: 0.5rem;
-
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    &::-webkit-scrollbar-track {
-      border-radius: 3px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      border-radius: 3px;
-    }
-  }
+  gap: 0.6rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--adm-border) transparent;
+  @media (max-width: 768px) { padding: 1rem; }
 `;
 
-/* MESSAGE ROW */
 export const MessageItem = styled.div`
   display: flex;
   align-items: flex-end;
-  gap: 0.35rem;
-  width: 100%;
-  justify-content: ${props => props.isOwn ? 'flex-end' : 'flex-start'};
-  animation: ${slideIn} 0.3s ease;
+  gap: 0.4rem;
+  justify-content: ${p => (p.$isOwn ? 'flex-end' : 'flex-start')};
+  animation: ${fadeIn} 0.25s ease;
 `;
 
-/* MESSAGE BUBBLE */
 export const MessageBubble = styled.div`
-  padding: 1rem 1.25rem;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  word-wrap: break-word;
-  overflow-wrap: anywhere;
-  position: relative;
-  max-width: calc(100% - 28px);
-  min-width: 0;
+  max-width: min(75%, 520px);
+  padding: 0.65rem 0.9rem;
+  border-radius: 16px;
+  border-bottom-right-radius: ${p => (p.$isOwn ? '4px' : '16px')};
+  border-bottom-left-radius: ${p => (p.$isOwn ? '16px' : '4px')};
+  background: ${p => (p.$isOwn ? 'var(--adm-accent)' : 'var(--adm-panel)')};
+  color: ${p => (p.$isOwn ? '#fff' : 'var(--adm-text)')};
+  border: 1px solid ${p => (p.$isOwn ? 'transparent' : 'var(--adm-border)')};
+  font-size: 0.92rem;
+  line-height: 1.45;
+  word-break: break-word;
+  white-space: pre-wrap;
 
-  background: ${props => props.isOwn
-    ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-    : props.isDarkMode ? '#3a3a3a' : '#ffffff'};
-  color: ${props => props.isOwn
-    ? '#ffffff'
-    : props.isDarkMode ? '#ffffff' : '#111111'};
-
-  border-radius: ${props => props.isOwn
-    ? '1.25rem 1.25rem 0.25rem 1.25rem'
-    : '1.25rem 1.25rem 1.25rem 0.25rem'};
-
-  box-shadow: ${props => props.isDarkMode ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.1)'};
-  border: 1px solid ${props => props.isOwn
-    ? 'rgba(255,255,255,0.1)'
-    : props.isDarkMode ? 'rgba(255,255,255,0.1)' : '#e9ecef'};
-
-  @media (max-width: 768px) {
-    padding: 0.7rem 0.9rem;
-    font-size: 0.9rem;
+  .msg-author {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--adm-accent);
+    margin-bottom: 4px;
   }
+  .msg-time {
+    font-size: 0.68rem;
+    opacity: 0.7;
+    margin-top: 6px;
+    text-align: ${p => (p.$isOwn ? 'right' : 'left')};
+  }
+  .msg-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 0.25rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    background: ${p => (p.$isOwn ? 'rgba(255,255,255,0.16)' : 'var(--adm-surface)')};
+  }
+  .msg-file a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+  .msg-file small { opacity: 0.75; }
 `;
 
-/* MESSAGE STATUS */
 export const MessageStatus = styled.div`
   display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  opacity: 0.8;
+  color: var(--adm-muted);
 `;
 
-/* INPUT AREA - DASHBOARD THEME */
 export const MessageInputContainer = styled.div`
-  padding: 1.5rem;
-  background: ${props => props.isDarkMode ? 'rgba(45, 45, 45, 0.98)' : 'rgba(255, 255, 255, 0.98)'};
-  border-top: 1px solid ${props => props.isDarkMode ? 'rgba(102, 126, 234, 0.3)' : 'rgba(102, 126, 234, 0.2)'};
-  backdrop-filter: blur(10px);
-
-  @media (max-width: 768px) {
-    padding: 0.75rem;
-  }
+  padding: 0.8rem 1rem;
+  background: var(--adm-panel);
+  border-top: 1px solid var(--adm-border);
 `;
 
 export const MessageInputForm = styled.form`
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  width: 100%;
-  min-height: 0;
-
-  @media (min-width: 769px) {
-    gap: 1rem;
-    min-height: 60px;
-  }
 `;
 
 export const MessageInput = styled.input`
   flex: 1;
   min-width: 0;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border-radius: 25px;
-  border: 2px solid ${props => props.isDarkMode ? 'rgba(102, 126, 234, 0.4)' : 'rgba(102, 126, 234, 0.3)'};
-  outline: none;
-  background: #ffffff;
-  color: #111111 !important;
-  font-size: 0.95rem;
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-input-bg);
+  color: var(--adm-text);
+  font-size: 0.92rem;
   font-family: inherit;
-  transition: all 0.3s ease;
-  box-shadow: ${props => props.isDarkMode ? '0 2px 8px rgba(0, 0, 0, 0.2)' : '0 2px 8px rgba(0, 0, 0, 0.1)'};
-
-  &:focus {
-    border-color: #667eea;
-    background: #ffffff;
-    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
-    transform: translateY(-1px);
-  }
-
-  &::placeholder {
-    color: var(--client-text, #111111);
-    font-style: italic;
-  }
+  outline: none;
+  &::placeholder { color: var(--adm-subtle); }
+  &:focus { border-color: var(--adm-accent); }
+  &:disabled { opacity: 0.6; }
 `;
 
-/* BUTTONS */
-export const SendButton = styled.button`
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
-  border: 2px solid #4CAF50;
-  color: #111111 !important;
-  cursor: pointer;
-  display: flex;
+const iconBtn = `
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 999;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background .15s, opacity .15s;
+  &:disabled { opacity: .5; cursor: not-allowed; }
+`;
 
-  /* Keep the send icon black in both themes. */
-  & svg,
-  & svg * {
-    color: #111111 !important;
-    stroke: #111111 !important;
-  }
-
-  box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
-
-  &:hover:not(:disabled) {
-    transform: scale(1.05);
-    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4);
-    border-color: #45a049;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.95);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    background: #999999;
-    border-color: #666666;
-  }
-
-  @media (max-width: 768px) {
-    width: 42px;
-    height: 42px;
-  }
+export const SendButton = styled.button`
+  ${iconBtn}
+  border: none;
+  background: var(--adm-accent);
+  color: #fff;
+  &:hover:not(:disabled) { background: var(--accent-hover); }
 `;
 
 export const AttachButton = styled.button`
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
-  border: 2px solid #4CAF50;
-  color: #111111 !important;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-  z-index: 5;
-
-  /* Keep the attachment icon black in both themes. */
-  & svg,
-  & svg * {
-    color: #111111 !important;
-    stroke: #111111 !important;
-  }
-
-  box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
-
-  &:hover:not(:disabled) {
-    transform: scale(1.05);
-    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4);
-    border-color: #45a049;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.95);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    background: #999999;
-    border-color: #666666;
-  }
-
-  @media (max-width: 768px) {
-    width: 42px;
-    height: 42px;
-  }
+  ${iconBtn}
+  border: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+  color: var(--adm-muted);
+  &:hover:not(:disabled) { background: var(--adm-hover); color: var(--adm-accent); }
 `;
 
-export const DarkModeButton = styled.button`
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: ${props => props.isDarkMode ? 'rgba(255, 255, 255, 0.4)' : 'rgba(102, 126, 234, 0.2)'};
-  border: 2px solid ${props => props.isDarkMode ? 'rgba(255, 255, 255, 0.6)' : 'rgba(102, 126, 234, 0.4)'};
-  color: ${props => props.isDarkMode ? 'var(--client-text, #111111)' : '#667eea'};
-  cursor: pointer;
+export const ContactInfoContainer = styled.aside`
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
+  border-radius: 20px;
+  box-shadow: var(--adm-shadow);
+  overflow: hidden;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-  margin-right: 0.5rem;
-  position: relative;
-  z-index: 5;
-
-  &:hover:not(:disabled) {
-    background: ${props => props.isDarkMode ? 'rgba(255, 255, 255, 0.5)' : 'rgba(102, 126, 234, 0.3)'};
-    transform: scale(1.05);
-    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.95);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-`;
-
-/* RIGHT SIDEBAR */
-export const ContactInfoContainer = styled.div`
-  background: rgba(45, 90, 61, 0.95);
-  height: 100%;
-  overflow-y: auto;
-  border-radius: 16px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255,255,255,0.2);
-  margin-left: 20px;
-
-  @media (max-width: 1023px) {
-    display: none;
-  }
+  flex-direction: column;
+  min-height: 0;
 `;
 
 export const ContactHeader = styled.div`
-  padding: 2rem 1.5rem;
-  background: linear-gradient(135deg, #2d5a3d 0%, #8b0000 100%);
-  color: var(--client-text, #111111);
-  border-radius: 16px 16px 0 0;
-`;
-
-export const ContactTitle = styled.h3`
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin: 0;
+  padding: 1.1rem 1.2rem;
+  font-weight: 700;
+  color: var(--adm-text);
+  border-bottom: 1px solid var(--adm-border);
 `;
 
 export const ContactBody = styled.div`
-  padding: 2rem 1.5rem;
-  color: var(--client-text, #111111);
+  padding: 1rem 1.2rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
 `;
 
 export const ContactSection = styled.div`
-  margin-bottom: 2rem;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
 `;
 
 export const ContactSectionTitle = styled.h4`
-  font-size: 0.875rem;
-  font-weight: 600;
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--client-text, #111111);
-  margin-bottom: 1rem;
+  color: var(--adm-muted);
+  font-weight: 700;
 `;
 
 export const ContactItem = styled.div`
   display: flex;
+  gap: 0.7rem;
   align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
 `;
 
 export const ContactIcon = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  color: var(--client-text, #111111);
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 10px;
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
 `;
 
 export const ContactContent = styled.div`
-  flex: 1;
+  min-width: 0;
 `;
 
 export const ContactItemLabel = styled.div`
-  font-size: 0.875rem;
-  color: var(--client-text, #111111);
-  margin-bottom: 0.25rem;
-  font-weight: 500;
+  font-size: 0.76rem;
+  color: var(--adm-muted);
 `;
 
 export const ContactItemValue = styled.div`
-  font-size: 1rem;
-  color: var(--client-text, #111111);
-  font-weight: 400;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--adm-text);
 `;
 
-/* EMPTY STATE */
 export const EmptyStateContainer = styled.div`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 1.5rem;
+  margin: auto;
   text-align: center;
+  padding: 2rem 1rem;
+  color: var(--adm-muted);
 `;
 
 export const EmptyStateIcon = styled.div`
-  font-size: 4rem;
-  opacity: 0.3;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
 `;
 
 export const EmptyStateTitle = styled.div`
-  font-size: 1.25rem;
-  color: var(--client-text, #111111);
-  font-weight: 500;
+  font-weight: 700;
+  color: var(--adm-text);
+  margin-bottom: 0.3rem;
 `;
 
 export const EmptyStateSubtitle = styled.div`
-  font-size: 0.875rem;
-  color: var(--client-text, #111111);
-  max-width: 300px;
+  font-size: 0.85rem;
+  color: var(--adm-muted);
+  max-width: 320px;
+  margin: 0 auto;
 `;
 
-/* ERROR MESSAGE */
 export const ErrorMessage = styled.div`
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
-  color: var(--client-text, #111111);
-  border-radius: 12px;
-  font-size: 0.875rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 2px 8px rgba(255, 107, 107, 0.2);
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  background: var(--adm-danger-soft);
+  color: var(--adm-danger);
+  border: 1px solid color-mix(in srgb, var(--adm-danger) 25%, transparent);
 `;
 
-/* FILE ATTACHMENT */
 export const FileAttachment = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  color: var(--client-text, #111111);
-  border-radius: 12px;
-  font-size: 0.875rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 2px 8px rgba(79, 172, 254, 0.2);
-
-  @media (max-width: 768px) {
-    padding: 0.6rem 0.8rem;
-  }
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--adm-accent-soft);
+  color: var(--adm-accent);
+  font-size: 0.85rem;
 `;
 
 export const FileAttachmentInfo = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.4rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 export const FileAttachmentRemove = styled.button`
-  background: rgba(255,255,255,0.2);
   border: none;
-  color: var(--client-text, #111111);
+  background: transparent;
+  color: inherit;
   cursor: pointer;
-  font-size: 1.25rem;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(255,255,255,0.3);
-    transform: scale(1.1);
-  }
+  padding: 2px;
+  border-radius: 6px;
+  &:hover { background: var(--adm-hover); }
 `;
 
-/* LOADING STATE */
 export const LoadingContainer = styled.div`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 1rem;
+  margin: auto;
+  text-align: center;
+  color: var(--adm-muted);
 `;
 
 export const LoadingSpinner = styled.div`
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgba(102, 126, 234, 0.2);
-  border-top: 4px solid #667eea;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 0.8rem;
   border-radius: 50%;
-  animation: spin 1s linear infinite;
-
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
+  border: 3px solid var(--adm-border);
+  border-top-color: var(--adm-accent);
+  animation: spin 0.8s linear infinite;
+  @keyframes spin { to { transform: rotate(360deg); } }
 `;
 
-/* MOBILE DARK MODE TOGGLE */
-export const MobileDarkModeContainer = styled.div`
-  display: none;
-  padding: 1rem;
-  background: ${props => props.isDarkMode ? 'rgba(45, 45, 45, 0.95)' : 'rgba(255, 255, 255, 0.95)'};
-  backdrop-filter: blur(10px);
-  align-items: center;
-  justify-content: space-between;
-
-  @media (max-width: 1023px) {
-    display: flex;
-  }
-
-  @media (max-width: 480px) {
-    padding: 0.75rem;
-  }
-`;
-
-export const MobileDarkModeLabel = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: ${props => props.isDarkMode ? 'var(--client-text, #111111)' : '#111111'};
-  font-size: 0.875rem;
-  font-weight: 500;
-
-  @media (max-width: 480px) {
-    font-size: 0.75rem;
-    gap: 0.375rem;
-  }
-`;
-
-export const MobileDarkModeToggle = styled.button`
-  width: 50px;
-  height: 26px;
-  background: ${props => props.isDarkMode ? '#667eea' : '#ccc'};
-  border: none;
-  border-radius: 13px;
-  position: relative;
-  cursor: pointer;
-  transition: background 0.3s ease;
-
-  &:hover {
-    background: ${props => props.isDarkMode ? '#764ba2' : '#999'};
-  }
-
-  @media (max-width: 480px) {
-    width: 40px;
-    height: 22px;
-    border-radius: 11px;
-  }
-`;
-
-export const MobileDarkModeToggleThumb = styled.div`
-  position: absolute;
-  top: 3px;
-  left: ${props => props.isDarkMode ? '27px' : '3px'};
-  width: 20px;
-  height: 20px;
-  background: white;
-  border-radius: 50%;
-  transition: left 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-
-  @media (max-width: 480px) {
-    top: 2px;
-    left: ${props => props.isDarkMode ? '19px' : '2px'};
-    width: 18px;
-    height: 18px;
-  }
-`;
+/* الـ dark mode صار global (زر الهيدر) — هالـ exports تبقى no-op باش ما يتكسّر import قديم */
+export const DarkModeButton = styled.button` display: none; `;
+export const MobileDarkModeContainer = styled.div` display: none; `;
+export const MobileDarkModeLabel = styled.div` display: none; `;
+export const MobileDarkModeToggle = styled.button` display: none; `;
+export const MobileDarkModeToggleThumb = styled.div` display: none; `;

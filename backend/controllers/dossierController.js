@@ -134,7 +134,8 @@ const getAllDossiers = async (req, res) => {
   try {
     const user = req.dbUser || req.user;
     const dossiers = await prisma.dossier.findMany({
-      where: {},
+      // Uniquement les dossiers d'étudiants : on masque ceux des comptes ADMIN/AGENT
+      where: { user: { role: 'USER' } },
       include: {
         user: {
           select: {
@@ -457,15 +458,17 @@ const getDossierByUserId = async (req, res) => {
 // Get dossier statistics
 const getDossierStats = async (req, res) => {
   try {
-    const totalDossiers = await prisma.dossier.count();
+    // Mêmes règles que getAllDossiers : seuls les dossiers d'étudiants (role USER)
+    const studentOnly = { user: { role: 'USER' } };
+    const totalDossiers = await prisma.dossier.count({ where: studentOnly });
     const pendingDossiers = await prisma.dossier.count({
-      where: { status: 'PENDING' }
+      where: { ...studentOnly, status: 'PENDING' }
     });
     const approvedDossiers = await prisma.dossier.count({
-      where: { status: 'VALIDATED' }
+      where: { ...studentOnly, status: 'VALIDATED' }
     });
     const rejectedDossiers = await prisma.dossier.count({
-      where: { status: 'REJECTED' }
+      where: { ...studentOnly, status: 'REJECTED' }
     });
 
     res.status(200).json({

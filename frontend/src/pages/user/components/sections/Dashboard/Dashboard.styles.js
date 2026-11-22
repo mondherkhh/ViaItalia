@@ -39,20 +39,20 @@ export const DashboardHeader = styled.div`
 export const DashboardTitle = styled.h1`
   font-size: clamp(1.5rem, 3.2vw, 2rem);
   font-weight: 700;
-  color: #ffffff;
+  color: var(--adm-text);
   margin: 0 0 0.25rem;
   letter-spacing: -0.02em;
   line-height: 1.2;
 
-  ${LIGHT} { color: #111111; }
+  ${LIGHT} { color: var(--adm-text); }
 `;
 
 export const DashboardSubtitle = styled.p`
   font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in srgb, var(--adm-text) 60%, transparent);
   margin: 0;
 
-  ${LIGHT} { color: #5b6873; }
+  ${LIGHT} { color: var(--adm-muted); }
 `;
 
 /* ─── Welcome banner ───────────────────────────────────────── */
@@ -60,14 +60,14 @@ export const DashboardSubtitle = styled.p`
 export const WelcomeCard = styled.div`
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #14283b 0%, #0f1f30 100%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: linear-gradient(135deg, var(--adm-surface-solid) 0%, var(--adm-surface) 100%);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 10%, transparent);
   border-radius: 20px;
   padding: 1.5rem 2rem;
   margin-bottom: 1.25rem;
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.30),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 10px 30px color-mix(in srgb, var(--adm-text) 30%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--adm-text) 6%, transparent);
 
   /* halo vert décoratif */
   &::before {
@@ -78,17 +78,17 @@ export const WelcomeCard = styled.div`
     width: 340px;
     height: 340px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(76, 175, 80, 0.28) 0%, transparent 65%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--adm-accent) 28%, transparent) 0%, transparent 65%);
     pointer-events: none;
   }
 
   ${LIGHT} {
-    background: linear-gradient(135deg, #ffffff 0%, #f3f8f4 100%);
-    border-color: rgba(17, 24, 39, 0.08);
-    box-shadow: 0 10px 30px rgba(17, 24, 39, 0.07);
+    background: linear-gradient(135deg, var(--adm-panel) 0%, var(--adm-surface) 100%);
+    border-color: color-mix(in srgb, var(--adm-text) 8%, transparent);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--adm-text) 7%, transparent);
 
     &::before {
-      background: radial-gradient(circle, rgba(76, 175, 80, 0.18) 0%, transparent 65%);
+      background: radial-gradient(circle, color-mix(in srgb, var(--adm-accent) 18%, transparent) 0%, transparent 65%);
     }
   }
 
@@ -99,15 +99,15 @@ export const WelcomeMessage = styled.div`
   position: relative;
   font-size: clamp(1.2rem, 2.6vw, 1.6rem);
   font-weight: 700;
-  color: #ffffff;
+  color: var(--adm-text);
   margin-bottom: 0.25rem;
   letter-spacing: -0.01em;
 
-  ${LIGHT} { color: #111111; }
+  ${LIGHT} { color: var(--adm-text); }
 `;
 
 export const WelcomeUser = styled.span`
-  background: linear-gradient(90deg, #4CAF50, #81C784, #4CAF50);
+  background: linear-gradient(90deg, var(--adm-accent), var(--adm-accent), var(--adm-accent));
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -123,9 +123,9 @@ export const WelcomeSubtext = styled.p`
   position: relative;
   margin: 0;
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.65);
+  color: color-mix(in srgb, var(--adm-text) 65%, transparent);
 
-  ${LIGHT} { color: #5b6873; }
+  ${LIGHT} { color: var(--adm-muted); }
 `;
 
 /* ─── Section grid ─────────────────────────────────────────── */
@@ -147,12 +147,12 @@ export const SectionCard = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  background: #111f2e;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--adm-surface-solid);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 8%, transparent);
   border-radius: 16px;
   padding: 1.25rem 1.4rem;
-  color: #ffffff;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+  color: var(--adm-text);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--adm-text) 18%, transparent);
   cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease,
     background 0.25s ease, border-color 0.25s ease;
@@ -164,35 +164,35 @@ export const SectionCard = styled.div`
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 55%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--adm-text) 4%, transparent) 0%, transparent 55%);
     pointer-events: none;
   }
 
   &:hover {
     transform: translateY(-3px);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
-    background: #15263a;
-    border-color: rgba(76, 175, 80, 0.45);
+    box-shadow: 0 14px 32px color-mix(in srgb, var(--adm-text) 32%, transparent);
+    background: var(--adm-surface-2);
+    border-color: color-mix(in srgb, var(--adm-accent) 45%, transparent);
   }
 
   &:focus-visible {
     outline: none;
-    border-color: #4CAF50;
-    box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.22);
+    border-color: var(--adm-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--adm-accent) 22%, transparent);
   }
 
   ${LIGHT} {
-    background: #ffffff;
-    color: #111111;
-    border-color: rgba(17, 24, 39, 0.08);
-    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
+    background: var(--adm-panel);
+    color: var(--adm-text);
+    border-color: color-mix(in srgb, var(--adm-text) 8%, transparent);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--adm-text) 5%, transparent);
 
     &::after { background: none; }
 
     &:hover {
-      background: #ffffff;
-      box-shadow: 0 14px 30px rgba(17, 24, 39, 0.10);
-      border-color: rgba(76, 175, 80, 0.5);
+      background: var(--adm-panel);
+      box-shadow: 0 14px 30px color-mix(in srgb, var(--adm-text) 10%, transparent);
+      border-color: color-mix(in srgb, var(--adm-accent) 50%, transparent);
     }
   }
 `;
@@ -209,10 +209,10 @@ export const SectionIcon = styled.div`
   height: 44px;
   display: grid;
   place-items: center;
-  color: #81C784;
-  background: rgba(76, 175, 80, 0.14);
+  color: var(--adm-accent);
+  background: color-mix(in srgb, var(--adm-accent) 14%, transparent);
   border-radius: 12px;
-  border: 1px solid rgba(76, 175, 80, 0.22);
+  border: 1px solid color-mix(in srgb, var(--adm-accent) 22%, transparent);
   transition: transform 0.25s ease;
 
   ${SectionCard}:hover & {
@@ -220,47 +220,47 @@ export const SectionIcon = styled.div`
   }
 
   ${LIGHT} {
-    color: #2e7d32;
-    background: rgba(76, 175, 80, 0.12);
-    border-color: rgba(76, 175, 80, 0.25);
+    color: var(--accent-hover);
+    background: color-mix(in srgb, var(--adm-accent) 12%, transparent);
+    border-color: color-mix(in srgb, var(--adm-accent) 25%, transparent);
   }
 `;
 
 export const SectionTitle = styled.h3`
   font-size: 0.75rem;
   font-weight: 700;
-  color: #b7c6d6;
+  color: var(--adm-muted);
   margin: 0 0 0.4rem 0;
   text-transform: uppercase;
   letter-spacing: 0.1em;
 
-  ${LIGHT} { color: #5b6873; }
+  ${LIGHT} { color: var(--adm-muted); }
 `;
 
 export const SectionDescription = styled.p`
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.65);
+  color: color-mix(in srgb, var(--adm-text) 65%, transparent);
   margin: 0 0 1rem;
   line-height: 1.5;
   flex: 1;
 
-  ${LIGHT} { color: #5b6873; }
+  ${LIGHT} { color: var(--adm-muted); }
 `;
 
 export const SectionBadge = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: rgba(76, 175, 80, 0.14);
-  color: #81C784;
-  border: 1px solid rgba(76, 175, 80, 0.25);
+  background: color-mix(in srgb, var(--adm-accent) 14%, transparent);
+  color: var(--adm-accent);
+  border: 1px solid color-mix(in srgb, var(--adm-accent) 25%, transparent);
   border-radius: 999px;
   padding: 0.3rem 0.8rem;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 
-  ${LIGHT} { color: #2e7d32; }
+  ${LIGHT} { color: var(--accent-hover); }
 `;
 
 /* ─── Stats / progress grid ────────────────────────────────── */
@@ -277,21 +277,21 @@ export const Grid = styled.div`
 `;
 
 export const Card = styled.div`
-  background: #111f2e;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--adm-surface-solid);
+  border: 1px solid color-mix(in srgb, var(--adm-text) 8%, transparent);
   border-radius: 16px;
   padding: 1.25rem 1.4rem;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
-  color: #ffffff;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--adm-text) 18%, transparent);
+  color: var(--adm-text);
   transition: box-shadow 0.25s ease, transform 0.25s ease;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--adm-text) 30%, transparent);
   }
 
   p {
-    color: rgba(255, 255, 255, 0.65);
+    color: color-mix(in srgb, var(--adm-text) 65%, transparent);
     margin: 0 0 0.35rem;
     font-size: 0.9rem;
     line-height: 1.5;
@@ -303,7 +303,7 @@ export const Card = styled.div`
     margin: 0;
 
     li {
-      color: rgba(255, 255, 255, 0.75);
+      color: color-mix(in srgb, var(--adm-text) 75%, transparent);
       margin-bottom: 0.4rem;
       font-size: 0.9rem;
       display: flex;
@@ -315,29 +315,29 @@ export const Card = styled.div`
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: #4CAF50;
+        background: var(--adm-accent);
         flex-shrink: 0;
       }
     }
   }
 
   ${LIGHT} {
-    background: #ffffff;
-    color: #111111;
-    border-color: rgba(17, 24, 39, 0.08);
-    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
+    background: var(--adm-panel);
+    color: var(--adm-text);
+    border-color: color-mix(in srgb, var(--adm-text) 8%, transparent);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--adm-text) 5%, transparent);
 
-    &:hover { box-shadow: 0 10px 26px rgba(17, 24, 39, 0.09); }
+    &:hover { box-shadow: 0 10px 26px color-mix(in srgb, var(--adm-text) 9%, transparent); }
 
-    p { color: #5b6873; }
-    ul li { color: #2b3844; }
+    p { color: var(--adm-muted); }
+    ul li { color: var(--adm-text); }
   }
 `;
 
 export const CardTitle = styled.h3`
   font-size: 0.95rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--adm-text);
   margin: 0 0 1rem;
   letter-spacing: -0.01em;
   display: flex;
@@ -350,31 +350,31 @@ export const CardTitle = styled.h3`
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #4CAF50;
-    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+    background: var(--adm-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-accent) 20%, transparent);
     flex-shrink: 0;
   }
 
-  ${LIGHT} { color: #111111; }
+  ${LIGHT} { color: var(--adm-text); }
 `;
 
 export const ProgressBar = styled.div`
   width: 100%;
   height: 8px;
-  background: rgba(255, 255, 255, 0.10);
+  background: color-mix(in srgb, var(--adm-text) 10%, transparent);
   border-radius: 999px;
   margin: 0.6rem 0;
   overflow: hidden;
 
-  ${LIGHT} { background: rgba(17, 24, 39, 0.08); }
+  ${LIGHT} { background: color-mix(in srgb, var(--adm-text) 8%, transparent); }
 `;
 
 export const ProgressFill = styled.div`
   width: ${(p) => p.width};
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #4CAF50, #81C784);
-  box-shadow: 0 0 10px rgba(76, 175, 80, 0.45);
+  background: linear-gradient(90deg, var(--adm-accent), var(--adm-accent));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--adm-accent) 45%, transparent);
   transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 `;
 
@@ -392,7 +392,7 @@ export const Status = styled.div`
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.03em;
-  color: ${(p) => (p.active ? "#4CAF50" : "rgba(255,255,255,0.45)")};
+  color: ${(p) => (p.active ? "var(--adm-accent)" : "color-mix(in srgb, var(--adm-text) 45%, transparent)")};
 
   &::before {
     content: '';
@@ -403,13 +403,13 @@ export const Status = styled.div`
   }
 
   ${LIGHT} {
-    color: ${(p) => (p.active ? "#2e7d32" : "#8a97a3")};
+    color: ${(p) => (p.active ? "var(--accent-hover)" : "var(--adm-muted)")};
   }
 `;
 
 export const Button = styled.button`
   margin-top: 1rem;
-  background: linear-gradient(135deg, #4CAF50, #2e7d32);
+  background: linear-gradient(135deg, var(--adm-accent), var(--accent-hover));
   border: none;
   padding: 0.6rem 1.2rem;
   border-radius: 10px;
@@ -418,12 +418,12 @@ export const Button = styled.button`
   font-weight: 600;
   font-size: 0.875rem;
   letter-spacing: 0.01em;
-  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.30);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-accent) 30%, transparent);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
     transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(76, 175, 80, 0.42);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--adm-accent) 42%, transparent);
   }
 
   &:active {
@@ -432,6 +432,6 @@ export const Button = styled.button`
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.30);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--adm-accent) 30%, transparent);
   }
 `;

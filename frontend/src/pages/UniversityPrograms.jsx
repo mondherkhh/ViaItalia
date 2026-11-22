@@ -5,36 +5,22 @@ import universityProgramService from '../api/universityProgramService';
 import axiosInstance from '../api/axiosInstance';
 
 const Page = styled.div`
-  --up-page-bg: #10121b;
-  --up-surface: rgba(7, 18, 31, .76);
-  --up-window: rgba(255, 255, 255, .035);
-  --up-text: #f7fbff;
-  --up-muted: #9eb1c6;
-  --up-label: #f7fbff;
-  --up-border: rgba(255, 255, 255, .1);
-  --up-border-soft: rgba(255, 255, 255, .07);
-  --up-input: rgba(7, 18, 31, .76);
-  --up-accent: #73e6a4;
-  --up-progress-track: #1b2935;
+  --up-page-bg: var(--adm-bg);
+  --up-surface: var(--adm-panel);
+  --up-window: var(--adm-surface);
+  --up-text: var(--adm-text);
+  --up-muted: var(--adm-muted);
+  --up-label: var(--adm-text);
+  --up-border: var(--adm-border);
+  --up-border-soft: var(--adm-border);
+  --up-input: var(--adm-input-bg);
+  --up-accent: var(--adm-accent);
+  --up-progress-track: var(--adm-surface-2);
 
   min-height: 100%;
   padding: 1.5rem;
-  background: radial-gradient(circle at 75% -10%, rgba(32, 201, 120, .08), transparent 34%), var(--up-page-bg);
+  background: var(--up-page-bg);
   color: var(--up-text);
-
-  body:not(.theme-dark) & {
-    --up-page-bg: #f1f3f2;
-    --up-surface: #ffffff;
-    --up-window: #f7faf8;
-    --up-text: #111111;
-    --up-muted: #475569;
-    --up-label: #111111;
-    --up-border: rgba(17, 17, 17, .14);
-    --up-border-soft: rgba(17, 17, 17, .1);
-    --up-input: #ffffff;
-    --up-accent: #087f4d;
-    --up-progress-track: #dce8e2;
-  }
 
   @media (max-width: 650px) {
     padding: 1rem;

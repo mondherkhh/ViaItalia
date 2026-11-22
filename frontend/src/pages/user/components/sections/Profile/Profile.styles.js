@@ -9,33 +9,33 @@ const PAGE_TOP_OFFSET = '-50px';
 // Design System Constants
 const DESIGN_TOKENS = {
   colors: {
-    primary: '#4CAF50',
-    primaryDark: '#2E7D32',
-    primaryLight: '#66BB6A',
-    primaryHover: '#45a049',
-    success: '#4CAF50',
-    error: '#f44336',
-    warning: '#ff9800',
+    primary: 'var(--adm-accent)',
+    primaryDark: 'var(--accent-hover)',
+    primaryLight: 'var(--adm-accent)',
+    primaryHover: 'var(--accent-hover)',
+    success: 'var(--adm-accent)',
+    error: 'var(--adm-danger)',
+    warning: 'var(--adm-warning)',
     text: {
-      primary: 'var(--client-text, #111111)',
-      secondary: 'var(--client-text, #111111)',
-      muted: 'var(--client-muted, #5b6873)',
-      disabled: 'var(--client-muted, #5b6873)',
+      primary: 'var(--client-text, var(--adm-text))',
+      secondary: 'var(--client-text, var(--adm-text))',
+      muted: 'var(--client-muted, var(--adm-muted))',
+      disabled: 'var(--client-muted, var(--adm-muted))',
     },
     background: {
       // Gris neutre translucide : lisible en mode clair ET sombre
-      glass: 'rgba(255, 255, 255, 0.10)',
-      glassHover: 'rgba(255, 255, 255, 0.16)',
-      glassActive: 'rgba(255, 255, 255, 0.22)',
+      glass: 'color-mix(in srgb, var(--adm-text) 10%, transparent)',
+      glassHover: 'color-mix(in srgb, var(--adm-text) 16%, transparent)',
+      glassActive: 'color-mix(in srgb, var(--adm-text) 22%, transparent)',
       field: 'rgba(127, 140, 155, 0.08)',
       fieldHover: 'rgba(127, 140, 155, 0.14)',
-      dark: 'rgba(0, 0, 0, 0.3)',
+      dark: 'color-mix(in srgb, var(--adm-text) 30%, transparent)',
     },
     border: {
       glass: 'rgba(127, 140, 155, 0.22)',
       glassHover: 'rgba(127, 140, 155, 0.35)',
       input: 'rgba(127, 140, 155, 0.30)',
-      active: 'rgba(76, 175, 80, 0.4)',
+      active: 'color-mix(in srgb, var(--adm-accent) 40%, transparent)',
     }
   },
   spacing: {
@@ -54,10 +54,10 @@ const DESIGN_TOKENS = {
     pill: '999px',
   },
   shadows: {
-    glass: '0 10px 40px rgba(15, 23, 42, 0.08)',
-    focus: '0 0 0 4px rgba(76, 175, 80, 0.18)',
-    hover: '0 10px 24px rgba(76, 175, 80, 0.28)',
-    sm: '0 2px 8px rgba(15, 23, 42, 0.08)',
+    glass: '0 10px 40px color-mix(in srgb, var(--adm-text) 8%, transparent)',
+    focus: '0 0 0 4px color-mix(in srgb, var(--adm-accent) 18%, transparent)',
+    hover: '0 10px 24px color-mix(in srgb, var(--adm-accent) 28%, transparent)',
+    sm: '0 2px 8px color-mix(in srgb, var(--adm-text) 8%, transparent)',
   },
   transitions: {
     fast: '0.15s ease',
@@ -112,10 +112,10 @@ const fadeIn = keyframes`
 
 const pulseGlow = keyframes`
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.3);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--adm-accent) 30%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(76, 175, 80, 0);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--adm-accent) 0%, transparent);
   }
 `;
 
@@ -160,7 +160,7 @@ const formControlBase = css`
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-    background: ${props => props.dark ? "#071523" : "#fff"};
+    background: ${props => props.dark ? "var(--adm-surface)" : "var(--adm-panel)"};
   }
 `;
 
@@ -227,9 +227,9 @@ export const ProfileTitle = styled.h1`
   font-weight: 700;
   background: none;
   -webkit-background-clip: initial;
-  -webkit-text-fill-color: var(--client-text, #111111);
+  -webkit-text-fill-color: var(--client-text, var(--adm-text));
   background-clip: initial;
-  color: var(--client-text, #111111);
+  color: var(--client-text, var(--adm-text));
   margin: 0 0 0.25rem;
   letter-spacing: -0.5px;
   line-height: ${DESIGN_TOKENS.typography.lineHeight.tight};
@@ -322,14 +322,14 @@ export const TabButton = styled.button`
   flex-shrink: 0;
 
   ${props => props.isActive && css`
-    background: rgba(76, 175, 80, 0.16);
+    background: color-mix(in srgb, var(--adm-accent) 16%, transparent);
     color: ${DESIGN_TOKENS.colors.primaryDark};
     box-shadow: ${DESIGN_TOKENS.shadows.sm};
   `}
 
   &:hover {
     color: ${DESIGN_TOKENS.colors.primaryDark};
-    background: rgba(76, 175, 80, 0.10);
+    background: color-mix(in srgb, var(--adm-accent) 10%, transparent);
   }
 
   svg {
@@ -455,7 +455,7 @@ export const SaveButton = styled.button`
   background: linear-gradient(135deg, ${DESIGN_TOKENS.colors.primary} 0%, ${DESIGN_TOKENS.colors.primaryDark} 100%);
   color: #fff;
   border: none;
-  box-shadow: 0 4px 14px rgba(76, 175, 80, 0.25);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--adm-accent) 25%, transparent);
 
   &:hover:not(:disabled) {
     transform: translateY(-1px);
@@ -537,7 +537,7 @@ export const AvatarImage = styled.img`
   border-radius: 50%;
   object-fit: cover;
   border: 3px solid ${DESIGN_TOKENS.colors.primary};
-  box-shadow: 0 6px 16px rgba(76, 175, 80, 0.2);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--adm-accent) 20%, transparent);
   transition: transform ${DESIGN_TOKENS.transitions.normal};
 
   &:hover {
@@ -554,7 +554,7 @@ export const AvatarFallback = styled.div`
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(76, 175, 80, 0.22), rgba(76, 175, 80, 0.08));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--adm-accent) 22%, transparent), color-mix(in srgb, var(--adm-accent) 8%, transparent));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -586,7 +586,7 @@ export const ImageUploadLabel = styled.label`
   font-size: ${DESIGN_TOKENS.typography.fontSize.sm};
   border: none;
   transition: all ${DESIGN_TOKENS.transitions.normal};
-  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.22);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-accent) 22%, transparent);
 
   &:hover {
     transform: translateY(-1px);
@@ -695,15 +695,15 @@ export const MessageBase = styled.div`
 `;
 
 export const SuccessMessage = styled(MessageBase)`
-  background: rgba(76, 175, 80, 0.12);
+  background: color-mix(in srgb, var(--adm-accent) 12%, transparent);
   color: ${DESIGN_TOKENS.colors.primaryDark};
-  border: 1px solid rgba(76, 175, 80, 0.3);
+  border: 1px solid color-mix(in srgb, var(--adm-accent) 30%, transparent);
   border-left: 4px solid ${DESIGN_TOKENS.colors.success};
 `;
 
 export const ErrorMessage = styled(MessageBase)`
   background: rgba(244, 67, 54, 0.10);
-  color: #c62828;
+  color: var(--adm-danger);
   border: 1px solid rgba(244, 67, 54, 0.3);
   border-left: 4px solid ${DESIGN_TOKENS.colors.error};
 `;

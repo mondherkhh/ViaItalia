@@ -1,8 +1,8 @@
 import axiosInstance from "./axiosInstance";
 
-export async function getOffices() {
+export async function getOffices(params) {
   try {
-    const res = await axiosInstance.get("/offices");
+    const res = await axiosInstance.get("/offices", { params });
     return { success: true, data: Array.isArray(res.data) ? res.data : (res.data?.data || []) };
   } catch (e) {
     return { success: false, error: e?.response?.data?.message || e.message };

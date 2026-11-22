@@ -1,21 +1,23 @@
 import styled from "styled-components";
 
 const colors = {
-  blue: "var(--color-blue)",
-  red: "var(--color-red)",
-  orange: "var(--color-orange)",
-  purple: "var(--color-purple)",
-  green: "var(--color-green)",
+  blue: "var(--adm-info)",
+  red: "var(--adm-danger)",
+  orange: "var(--adm-warning)",
+  purple: "var(--adm-purple)",
+  green: "var(--adm-accent)",
 };
+
+const pick = (c) => colors[c || "green"] || colors.green;
 
 export const IconCircle = styled.div`
   width: 3.2rem;
   height: 3.2rem;
   border-radius: 50%;
-  background: ${({ $color }) => colors[$color || "green"] + "22"};
+  background: color-mix(in srgb, ${({ $color }) => pick($color)} 14%, transparent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: ${({ $color }) => colors[$color || "green"]};
-  border: 1px solid ${({ $color }) => colors[$color || "green"] + "33"};
+  color: ${({ $color }) => pick($color)};
+  border: 1px solid color-mix(in srgb, ${({ $color }) => pick($color)} 24%, transparent);
 `;

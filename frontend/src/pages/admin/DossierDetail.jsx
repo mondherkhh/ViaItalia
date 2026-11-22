@@ -7,6 +7,7 @@ import {
 
 import { getDocuments, deleteDocument } from "../../api/documentService";
 import universityInfoService from "../../api/universityInfoService";
+import authService from "../../api/authService";
 import { getTasks, createTask, updateTask, deleteTask, logPayment } from "../../api/studentTaskService";
 import ProfileTab from "./dossier/ProfileTab";
 import DocumentsTab from "./dossier/DocumentsTab";
@@ -81,9 +82,12 @@ const GreenBtn = styled.a`
   @media (max-width: 640px) { width: 100%; padding: .75rem 1rem; }
 `;
 
-export default function DossierDetail({ dossier, users, payments, initialTab = "profile" }) {
+export default function DossierDetail({ dossier, users, payments, initialTab = "profile", openMessages, onUserUpdated }) {
   const [selectedDossier, setSelectedDossier] = useState(dossier || null);
   const [u, setU] = useState(null);
+  // Changement d'étape (Invited -> Onboarded)
+  const [stageBusy, setStageBusy] = useState(false);
+  const [stageError, setStageError] = useState(null);
 
   // Documents
   const [documents, setDocuments] = useState([]);
@@ -166,7 +170,8 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
 
   if (!selectedDossier) return <Wrap><Inner><p>Chargement...</p></Inner></Wrap>;
 
-  const stageName = d.status === "PENDING" ? "Invited" : d.status === "VALIDATED" ? "Choice locked" : d.stage || "Onboarded";
+  // Invited = compte pas encore approuvé ; Onboarded = compte approuvé (accès dashboard accordé)
+  const stageName = d.status === "PENDING" ? (userObj.isApproved ? "Onboarded" : "Invited") : d.status === "VALIDATED" ? "Choice locked" : d.stage || "Onboarded";
   const studentPayments = payments ? payments.filter(p => p.userId === d.userId) : [];
 
   const universityInfo = userObj.universityInfo || {};
@@ -176,6 +181,23 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
     || (d.stage ? (d.stage === "EN_COURS" ? "In progress" : d.stage) : "Bachelor");
 
   const nextStageName = stageName === "Invited" ? "Onboarded" : stageName === "Choice locked" ? "Visa" : null;
+
+  const moveToNextStage = async () => {
+    if (nextStageName !== "Onboarded") { setStageError("Cette étape n'est pas encore disponible."); return; }
+    if (!d.userId) { setStageError("Étudiant introuvable."); return; }
+    if (!window.confirm("Passer " + (userObj.firstName || "cet étudiant") + " à « Onboarded » ? Son accès au dashboard étudiant sera accordé.")) return;
+    setStageBusy(true); setStageError(null);
+    try {
+      const r = await authService.updateUserAccess(d.userId, true);
+      if (r && r.success === false) throw new Error(r.message || "Échec");
+      setU((prev) => ({ ...(prev || {}), isApproved: true }));
+      if (typeof onUserUpdated === "function") onUserUpdated();
+    } catch (e) {
+      setStageError((e && e.response && e.response.data && e.response.data.message) || (e && e.message) || "Impossible de changer l'étape.");
+    } finally {
+      setStageBusy(false);
+    }
+  };
 
   const handleDeleteDoc = async (docId) => {
     try {
@@ -241,7 +263,12 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
             </Sub>
           </HeaderText>
           <Actions>
-            <Btn style={{ background: "var(--adm-hover)", color: "var(--adm-muted)", borderColor: "var(--adm-border)" }}>
+            <Btn
+              type="button"
+              onClick={() => { if (typeof openMessages === "function") openMessages(d.userId); }}
+              style={{ background: "var(--adm-hover)", color: "var(--adm-muted)", borderColor: "var(--adm-border)" }}
+              aria-label={"Open messages with " + fullName}
+            >
               <FiMessageCircle size={14} /> Message
             </Btn>
             <Btn aria-label="Plus"><FiMoreVertical size={14} /></Btn>
@@ -265,9 +292,16 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
 
         {nextStageName && (
           <ActionBar>
-            <GreenBtn href="#" onClick={e => e.preventDefault()}>
-              <FiArrowUpRight size={14} /> Move to {nextStageName}
+            <GreenBtn
+              as="button"
+              type="button"
+              onClick={moveToNextStage}
+              disabled={stageBusy}
+              style={{ border: "none", cursor: stageBusy ? "wait" : "pointer", opacity: stageBusy ? 0.7 : 1, fontFamily: "inherit", display: "inline-flex", alignItems: "center", gap: ".35rem" }}
+            >
+              <FiArrowUpRight size={14} /> {stageBusy ? "Saving…" : "Move to " + nextStageName}
             </GreenBtn>
+            {stageError && <span style={{ color: "#C62828", fontSize: ".8rem", marginLeft: 12 }}>{stageError}</span>}
           </ActionBar>
         )}
 

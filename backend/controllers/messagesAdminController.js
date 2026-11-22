@@ -95,7 +95,14 @@ exports.sendMessage = async (req, res) => {
 
 exports.markRead = async (req, res) => {
   try {
-    return res.json({ success: true, data: { total: 0 } });
+    const userId = parseInt(req.params.userId, 10);
+    if (!userId) return res.status(400).json({ success: false, message: "Invalid userId" });
+    // Marque comme lus les messages envoyés PAR l'étudiant (sender != ADMIN) dans cette conversation
+    const r = await prisma.message.updateMany({
+      where: { userId, sender: { not: "ADMIN" }, readAt: null },
+      data: { readAt: new Date() },
+    });
+    return res.json({ success: true, data: { marked: r.count } });
   } catch (e) {
     return res.status(500).json({ success: false, message: e.message });
   }
@@ -103,7 +110,11 @@ exports.markRead = async (req, res) => {
 
 exports.getUnreadCount = async (req, res) => {
   try {
-    return res.json({ success: true, data: { total: 0 } });
+    // Messages d'étudiants (role USER) non encore lus par l'équipe
+    const total = await prisma.message.count({
+      where: { sender: { not: "ADMIN" }, readAt: null, user: { role: "USER" } },
+    });
+    return res.json({ success: true, data: { total } });
   } catch (e) {
     return res.status(500).json({ success: false, message: e.message });
   }

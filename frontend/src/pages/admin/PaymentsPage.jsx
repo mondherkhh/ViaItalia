@@ -617,7 +617,7 @@ export default function PaymentsPage() {
     setStatusError((prev) => ({ ...prev, [id]: null }));
 
     try {
-      await axiosInstance.patch(`/payments/${id}/status`, {
+      await axiosInstance.patch(`/payments-admin/${id}/status`, {
         status: newStatus,
       });
 

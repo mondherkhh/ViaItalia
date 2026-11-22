@@ -9,22 +9,16 @@ import * as agentService from "../../api/agentService";
 /* Token block — required because this component lives inside AdminDashboard's
    Container (CSS variables scoped there); portals to document.body need their own. */
 const Shell = styled.div`
-  --s-bg: #EBEEE7; --s-card: #F4F6F3; --s-border: #DDE2D9; --s-line: #D5DAD0;
-  --s-text: #12231B; --s-muted: #7C877F; --s-faint: #9AA39C;
-  --s-green: #0B7A3E; --s-green-soft: #E4EFE6;
-  --s-red: #C62828; --s-red-soft: #FBE3E3;
-  --s-blue: #2B5FB4;
-  --s-amber: #C0902F; --s-amber-soft: #FBE9C8;
+  --s-bg: var(--adm-surface); --s-card: var(--adm-panel); --s-border: var(--adm-border); --s-line: var(--adm-border);
+  --s-text: var(--adm-text); --s-muted: var(--adm-muted); --s-faint: var(--adm-subtle);
+  --s-green: var(--adm-accent); --s-green-soft: var(--adm-accent-soft);
+  --s-red: var(--adm-danger); --s-red-soft: var(--adm-danger-soft);
+  --s-blue: var(--adm-info);
+  --s-amber: var(--adm-warning); --s-amber-soft: var(--adm-chip-amber-bg);
   @media (max-width: 600px) {
     & > div { display: flex; flex-direction: column !important; align-items: stretch !important; }
     & > div > div { margin-bottom: 0; }
     .settings-title-row button { align-self: center; margin-top: 6px; }
-  }
-  body[data-theme="dark"] & {
-    --s-bg: #161E1A; --s-card: #1A231D; --s-border: rgba(255,255,255,.10);
-    --s-line: rgba(255,255,255,.14); --s-text: #E8F1EB; --s-muted: #8A9A90;
-    --s-faint: #6F7E75; --s-green: #2DBA6A; --s-green-soft: rgba(45,186,106,.15);
-    --s-red: #E8697A; --s-red-soft: rgba(200,40,48,.18); --s-amber: #D9A94A;
   }
 `;
 
@@ -175,12 +169,14 @@ export default function SettingsPage() {
     { id: 'messages', label: 'Messages' },
     { id: 'alerts', label: 'Alerts' },
     { id: 'payments', label: 'Payments' },
-    { id: 'receipts', label: 'Invoices' },
-    { id: 'university-programs', label: 'University Programs' },
+    { id: 'users', label: 'Utilisateurs' },
+    { id: 'invoices', label: 'Invoices' },
+    { id: 'programs', label: 'University Programs' },
     { id: 'reviews', label: 'Avis clients' },
     { id: 'calendar', label: 'Calendar' },
   ];
 
+  const sectionLabel = (id) => (sectionOptions.find(s => s.id === id) || {}).label || id;
   const toggleSection = (id) => {
     setAgentForm(f => {
       const s = Array.isArray(f.allowedSections) ? [...f.allowedSections] : [];
@@ -206,19 +202,35 @@ export default function SettingsPage() {
   };
 
   const updateOfficeStatus = async (id, active) => {
-    try { const r = await officeService.updateOffice(id, { isActive: active }); if (r.success) loadOffices(); } catch (e) {}
+    try {
+      const r = await officeService.updateOffice(id, { isActive: active });
+      if (r.success) loadOffices(); else showToast(r.message || 'Failed to update office', 'bad');
+    } catch (e) { showToast('Failed to update office', 'bad'); }
+  };
+  const renameOffice = async (o) => {
+    const name = window.prompt('New office name', o.name);
+    if (name === null) return;
+    if (!name.trim() || name.trim() === o.name) return;
+    try {
+      const r = await officeService.updateOffice(o.id, { name: name.trim() });
+      if (r.success) { loadOffices(); loadAgents(); showToast('Office renamed'); } else showToast(r.message || 'Failed to rename office', 'bad');
+    } catch (e) { showToast('Failed to rename office', 'bad'); }
   };
   const deleteOfficeLocal = async (id) => {
-    try { await officeService.deleteOffice(id); loadOffices(); } catch (e) {}
+    try {
+      const r = await officeService.deleteOffice(id);
+      if (r.success) loadOffices(); else showToast(r.message === 'Office is in use' ? 'Office is in use (agents or dossiers are attached to it)' : (r.message || 'Failed to delete office'), 'bad');
+    } catch (e) { showToast('Failed to delete office', 'bad'); }
   };
 
   const loadOffices = useCallback(async () => {
-    try { const r = await officeService.getOffices(); setOffices(Array.isArray(r.data) ? r.data : []); } catch (e) {}
+    try { const r = await officeService.getOffices({ all: 1 }); setOffices(Array.isArray(r.data) ? r.data : []); } catch (e) {}
   }, []);
   const loadAgents = useCallback(async () => {
     setAgentsLoading(true); setAgentsError(null);
     try {
       const r = await agentService.getAgents();
+      if (r && r.success === false) { setAgents([]); setAgentsError(r.error || 'Failed to load agents'); return; }
       const raw = (r && r.data) ? r.data : (r ? r : []);
       const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : []);
       setAgents(arr);
@@ -227,9 +239,12 @@ export default function SettingsPage() {
     } finally { setAgentsLoading(false); }
   }, []);
 
-  const deleteAgentLocal = useCallback(async (id) => {
-    try { await agentService.deleteAgent(id); loadAgents(); } catch (e) {}
-  }, [loadAgents]);
+  const deleteAgentLocal = async (id) => {
+    try {
+      const r = await agentService.deleteAgent(id);
+      if (r.success) { loadAgents(); loadOffices(); showToast('Agent deleted'); } else showToast(r.message || 'Failed to delete agent', 'bad');
+    } catch (e) { showToast('Failed to delete agent', 'bad'); }
+  };
 
   const showToast = useCallback((msg, kind = "ok") => {
     setToast({ msg, kind });
@@ -253,6 +268,7 @@ export default function SettingsPage() {
 
   // Reload agents when Agents tab opens / after mutations
   useEffect(() => { load(); loadOffices(); }, [load, loadOffices]);
+  useEffect(() => { if (manageOpen) loadOffices(); }, [manageOpen, loadOffices]);
   useEffect(() => { if (manageOpen && manageTab === 'agents') loadAgents(); }, [manageOpen, manageTab, loadAgents]);
 
   const save = useCallback(async (key, value) => {
@@ -483,9 +499,9 @@ export default function SettingsPage() {
                   {!offices.length && <div style={{padding:12, textAlign:"center", color:"var(--s-muted)", fontSize:13}}>No offices yet</div>}
                   {offices.map(o => (
                     <Row key={o.id} style={{borderBottom:"1px solid var(--s-line)", padding:"8px 0"}}>
-                      <div><RowTitle>{o.name}</RowTitle><RowDesc>{o.city || '—'} · {o.isActive ? 'Active' : 'Inactive'}</RowDesc></div>
+                      <div><RowTitle>{o.name}</RowTitle><RowDesc>{o.city || '—'} · {o.isActive ? 'Active' : 'Inactive'} · {o.agentCount || 0} agent{(o.agentCount || 0) === 1 ? '' : 's'}</RowDesc></div>
                       <div style={{display:"flex", gap:6}}>
-                        <OutlinedBtn onClick={() => { if (window.confirm('Rename office?')) { /* placeholder */ loadOffices(); } }} aria-label="Rename">Rename</OutlinedBtn>
+                        <OutlinedBtn onClick={() => renameOffice(o)} aria-label="Rename">Rename</OutlinedBtn>
                         <OutlinedBtn onClick={() => { if (window.confirm('Delete this office? If in use you will see: Office is in use')) deleteOfficeLocal(o.id); }} aria-label="Delete">Delete</OutlinedBtn>
                         <button onClick={() => updateOfficeStatus(o.id, !o.isActive)} style={{padding:"6px 10px", borderRadius:6, border:"1px solid var(--s-border)", background:"transparent", fontSize:12, cursor:"pointer"}} aria-label="Toggle">{o.isActive ? 'Deactivate' : 'Activate'}</button>
                       </div>
@@ -512,10 +528,15 @@ export default function SettingsPage() {
                     <Row key={a.id} style={{borderBottom:"1px solid var(--s-line)", padding:"8px 0"}}>
                       <div>
                         <RowTitle>{a.firstName || ''} {a.lastName || ''}</RowTitle>
-                        <RowDesc>{a.email || '—'} · Phone: {a.phoneNumber || '—'} · Office: {a.officeName || '—'} · Sections: {Array.isArray(a.allowedSections) ? a.allowedSections.length : (a.allowedSections ? String(a.allowedSections).split(',').filter(Boolean).length : 0)}</RowDesc>
+                        <RowDesc>{a.email || '—'} · Phone: {a.phoneNumber || '—'} · Office: {a.officeName || '—'}</RowDesc>
+                        <ChipRow style={{marginTop:6}}>
+                          {(Array.isArray(a.allowedSections) ? a.allowedSections : []).length === 0
+                            ? <RowDesc>No section allowed</RowDesc>
+                            : a.allowedSections.map(sid => <Chip key={sid}>{sectionLabel(sid)}</Chip>)}
+                        </ChipRow>
                       </div>
                       <div style={{display:"flex", gap:6}}>
-                        <OutlinedBtn onClick={() => openEditAgent(a)} aria-label="Edit">Edit</OutlinedBtn>
+                        <OutlinedBtn onClick={() => openEditAgent(a)} aria-label="Edit">Edit access</OutlinedBtn>
                         <OutlinedBtn onClick={() => { if (window.confirm('Delete agent?')) deleteAgentLocal(a.id); }} aria-label="Delete">Delete</OutlinedBtn>
                       </div>
                     </Row>
@@ -593,7 +614,7 @@ export default function SettingsPage() {
                 <div style={{fontSize:12, fontWeight:600, color:"var(--s-text)", marginBottom:6}}>Office</div>
                 <select value={agentForm.officeId} onChange={e => setAgentForm(f => ({...f, officeId: e.target.value}))} style={{width:"100%", height:36, borderRadius:10, border:"1px solid var(--s-border)", padding:"0 10px", fontSize:13, background:"var(--s-card)", color:"var(--s-text)"}} aria-label="Office">
                   <option value="">— Select office —</option>
-                  {offices.map(o => <option key={o.id} value={o.id}>{o.name}{o.city ? ` (${o.city})` : ''}</option>)}
+                  {offices.filter(o => o.isActive !== false || String(o.id) === String(agentForm.officeId)).map(o => <option key={o.id} value={o.id}>{o.name}{o.city ? ` (${o.city})` : ''}{o.isActive === false ? ' — inactive' : ''}</option>)}
                 </select>
               </div>
 
@@ -610,11 +631,26 @@ export default function SettingsPage() {
                 <OutlinedBtn onClick={async () => {
                   try {
                     const payload = { ...agentForm, allowedSections: agentForm.allowedSections || ['dashboard','students','messages','alerts'] };
-                    if (editingAgentId) { await agentService.updateAgent(editingAgentId, payload); } else { const res = await agentService.createAgent(payload); if (res.temporaryPassword) setTempPassword(res.temporaryPassword); }
-                    setAddAgentOpen(false); setTempPassword(''); setEditingAgentId(null); loadAgents();
-                  } catch (e) { showToast('Failed to save agent', 'bad'); }
-                }} disabled={saveBusy || !agentForm.firstName.trim() || !agentForm.email.trim()}>Save</OutlinedBtn>
-                <OutlinedBtn onClick={() => { setAddAgentOpen(false); setEditingAgentId(null); setTempPassword(''); }} aria-label="Cancel">Cancel</OutlinedBtn>
+                    if (!agentForm.officeId) { showToast('Select an office first', 'bad'); return; }
+                    if (editingAgentId) {
+                      const upd = await agentService.updateAgent(editingAgentId, payload);
+                      // agentService ne lance jamais d'exception : il renvoie { success:false, message }
+                      if (!upd || upd.success === false) { showToast((upd && upd.message) || 'Failed to save agent', 'bad'); return; }
+                      setAddAgentOpen(false); setTempPassword(''); setEditingAgentId(null); loadAgents();
+                    } else {
+                      const res = await agentService.createAgent(payload);
+                      if (!res || res.success === false) { showToast((res && res.message) || 'Failed to create agent', 'bad'); return; }
+                      loadAgents();
+                      if (res && res.temporaryPassword) {
+                        // On garde la fenêtre ouverte pour que le propriétaire voie et copie le mot de passe
+                        setTempPassword(res.temporaryPassword);
+                      } else {
+                        setAddAgentOpen(false); setTempPassword(''); setEditingAgentId(null);
+                      }
+                    }
+                  } catch (e) { showToast((e && e.response && e.response.data && e.response.data.message) || 'Failed to save agent', 'bad'); }
+                }} disabled={saveBusy || !agentForm.firstName.trim() || !agentForm.email.trim() || (!editingAgentId && !!tempPassword)}>Save</OutlinedBtn>
+                <OutlinedBtn onClick={() => { setAddAgentOpen(false); setEditingAgentId(null); setTempPassword(''); }} aria-label="Cancel">{tempPassword ? 'Close' : 'Cancel'}</OutlinedBtn>
               </div>
 
               {tempPassword && (

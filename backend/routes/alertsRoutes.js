@@ -105,6 +105,8 @@ router.get('/', authMiddleware, requireStaff, requireSection('alerts'), async (r
 
     // abandoned simplified: use createdAt only, get users minimally if needed
     try {
+      // forgottenDays était déclaré dans un autre bloc try (hors portée) -> ReferenceError. Défaut aligné sur Settings (21 j).
+      const forgottenDays = await getThreshold('forgottenAfterDays', 21);
       const usersMinimal = await prisma.user.findMany({ where: { role: 'USER' }, select: { id: true, firstName: true, lastName: true, createdAt: true } });
       const userMap = {}; usersMinimal.forEach(u => userMap[u.id] = u);
       const dossiers = await prisma.dossier.findMany({ select: { id: true, title: true, status: true, userId: true, createdAt: true } });

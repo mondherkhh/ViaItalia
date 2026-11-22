@@ -42,7 +42,9 @@ router.get("/", authMiddleware, requireOwner, async (req, res) => {
 // POST /api/agents — owner only
 router.post("/", authMiddleware, requireOwner, async (req, res) => {
   try {
-    const { officeId, firstName, lastName, email, phoneNumber, address, password, allowedSections } = req.body || {};
+    const { officeId, firstName, lastName, phoneNumber, address, password, allowedSections } = req.body || {};
+    // Même normalisation que /api/auth/login (trim + minuscules), sinon la connexion ne retrouve pas le compte
+    const email = String((req.body || {}).email || "").trim().toLowerCase();
     if (!firstName || !lastName || !email) return res.status(400).json({ success: false, message: "Prénom, nom et email requis" });
     if (!officeId) return res.status(400).json({ success: false, message: "Bureau requis" });
 
@@ -63,13 +65,16 @@ router.post("/", authMiddleware, requireOwner, async (req, res) => {
     }
     if (sectionsArr.length === 0) sectionsArr = ["dashboard", "students", "messages", "alerts"];
 
-    const hash = await bcrypt.hash(password || generatePassword(), 10);
-    const tempPwd = password || generatePassword(); // return the actual temp if generated; if user passed, return it too (once)
+    // UN SEUL mot de passe : celui qui est hashé est exactement celui renvoyé au propriétaire
+    const tempPwd = password && String(password).trim() ? String(password).trim() : generatePassword();
+    const hash = await bcrypt.hash(tempPwd, 10);
     const user = await prisma.user.create({
       data: {
         firstName, lastName, email, password: hash,
-        phoneNumber: phoneNumber || null,
-        address: address || null,
+        // Dans schema.prisma ces 3 champs sont obligatoires (String non nul) : on envoie '' et jamais null/absent
+        passport: "",
+        phoneNumber: phoneNumber ? String(phoneNumber) : "",
+        address: address ? String(address) : "",
         officeId: parseInt(officeId),
         role: "AGENT",
         isAgent: true,
@@ -90,13 +95,14 @@ router.post("/", authMiddleware, requireOwner, async (req, res) => {
 router.patch("/:id", authMiddleware, requireOwner, async (req, res) => {
   try {
     const { id } = req.params;
-    const { officeId, firstName, lastName, email, phoneNumber, address, allowedSections } = req.body || {};
+    const { officeId, firstName, lastName, phoneNumber, address, allowedSections } = req.body || {};
+    const email = (req.body || {}).email !== undefined ? String(req.body.email).trim().toLowerCase() : undefined;
     const updateData = {};
     if (firstName !== undefined) updateData.firstName = firstName;
     if (lastName !== undefined) updateData.lastName = lastName;
     if (email !== undefined) updateData.email = email;
-    if (phoneNumber !== undefined) updateData.phoneNumber = phoneNumber;
-    if (address !== undefined) updateData.address = address;
+    if (phoneNumber !== undefined) updateData.phoneNumber = phoneNumber ? String(phoneNumber) : "";
+    if (address !== undefined) updateData.address = address ? String(address) : "";
     if (officeId !== undefined) {
       const office = await prisma.agentOffice.findUnique({ where: { id: parseInt(officeId) } });
       if (!office) return res.status(404).json({ success: false, message: "Bureau non trouvé" });
@@ -117,6 +123,7 @@ router.patch("/:id", authMiddleware, requireOwner, async (req, res) => {
       email: updated.email, officeId: updated.officeId, allowedSections: sectionsArr
     }});
   } catch (e) {
+    if (e && e.code === "P2002") return res.status(409).json({ success: false, message: "Email déjà utilisé" });
     res.status(500).json({ success: false, message: "Erreur serveur" });
   }
 });

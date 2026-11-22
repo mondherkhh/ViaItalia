@@ -106,3 +106,36 @@ body, html {
   --adm-danger-soft: #3B1C1C;
   --adm-shadow: 0 6px 24px rgba(0,0,0,.35);
 }
+
+/* ═══════════════════════════════════════════════════════════
+   ALIASES: الـ client dashboard يقرا من نفس tokens متاع الأدمن
+   (ما عادش ThemeContext يحقن ألوان بالـ JS)
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --client-bg: var(--adm-bg);
+  --client-bgGradient: none;
+  --client-overlay: none;
+  --client-surface: var(--adm-panel);
+  --client-surfaceSoft: var(--adm-surface);
+  --client-card: var(--adm-panel);
+  --client-border: var(--adm-border);
+  --client-text: var(--adm-text);
+  --client-muted: var(--adm-muted);
+  --client-input: var(--adm-input-bg);
+  --client-shadow: rgba(20,40,30,.07);
+
+  /* متغيرات كان design-system يستعملها وما كانتش معرّفة */
+  --accent: var(--adm-accent);
+  --accent-hover: #0c6637;
+  --background-secondary: var(--adm-panel);
+  --text-primary: var(--adm-text);
+}
+
+:root[data-theme="dark"] {
+  --client-shadow: rgba(0,0,0,.35);
+  --accent-hover: #3acb7a;
+}
+
+/* شبكة الخلفية المشتركة (components/layout/shell.styles.js) */
+:root { --adm-grid: rgba(18,32,26,.035); }
+:root[data-theme="dark"] { --adm-grid: rgba(255,255,255,.03); }

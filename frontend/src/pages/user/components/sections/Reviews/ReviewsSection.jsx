@@ -33,8 +33,8 @@ function StarIcon({ filled, size = 36 }) {
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={filled ? "#F5B301" : "none"}
-      stroke={filled ? "#F5B301" : "#9CA3AF"}
+      fill={filled ? "var(--adm-warning)" : "none"}
+      stroke={filled ? "var(--adm-warning)" : "var(--adm-subtle)"}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -144,10 +144,10 @@ export default function ReviewsSection() {
     setLoading(false);
   };
 
-  const cardBg = isDark ? "#071523" : "#fff",
-    textColor = isDark ? "#f3f4f6" : "#111827",
-    sub = isDark ? "#9ca3af" : "#6b7280",
-    border = isDark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #e5e7eb";
+  const cardBg = "var(--adm-panel)",
+    textColor = "var(--adm-text)",
+    sub = "var(--adm-muted)",
+    border = "1px solid var(--adm-border)";
   const submitDisabled = loading || !effective || content.trim().length < 10;
 
   return (
@@ -226,10 +226,10 @@ export default function ReviewsSection() {
           maxLength={1000}
           style={{
             border: isDark
-              ? "1px solid rgba(255,255,255,0.12)"
-              : "1px solid #d1d5db",
+              ? "1px solid color-mix(in srgb, var(--adm-text) 12%, transparent)"
+              : "1px solid var(--adm-border)",
             color: textColor,
-            background: isDark ? "#0b1221" : "#fff",
+            background: "var(--adm-panel)",
           }}
         />
         <div
@@ -248,7 +248,7 @@ export default function ReviewsSection() {
           className="rv-submit"
           disabled={submitDisabled}
           style={{
-            background: submitDisabled ? "#9ca3af" : "#138a5b",
+            background: submitDisabled ? "var(--adm-subtle)" : "var(--adm-accent)",
             cursor: submitDisabled ? "not-allowed" : "pointer",
             transition: "opacity .15s",
           }}
@@ -260,7 +260,7 @@ export default function ReviewsSection() {
           <div
             style={{
               marginTop: 10,
-              color: "#dc2626",
+              color: "var(--adm-danger)",
               fontSize: 14,
               fontWeight: 600,
             }}
@@ -272,7 +272,7 @@ export default function ReviewsSection() {
           <div
             style={{
               marginTop: 12,
-              color: "#10b981",
+              color: "var(--adm-accent)",
               fontWeight: 700,
               fontSize: 15,
             }}
@@ -329,7 +329,7 @@ export default function ReviewsSection() {
             style={{
               marginTop: 8,
               fontSize: 13,
-              color: "#138a5b",
+              color: "var(--adm-accent)",
               background: "none",
               border: "none",
               cursor: "pointer",

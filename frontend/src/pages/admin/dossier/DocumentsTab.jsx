@@ -167,8 +167,8 @@ export default function DocumentsTab({
         /* ---- Barre d'outils ---- */
         .doc-toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
         .doc-h1 { font-weight: 700; font-size: clamp(16px, 5cqi, 18px); color: ${TEXT}; }
-        .doc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-        .doc-search { position: relative; flex: 1 1 220px; min-width: 0; max-width: 320px; }
+        .doc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; flex: 1 1 auto; min-width: 0; }
+        .doc-search { position: relative; flex: 1 1 180px; min-width: 120px; max-width: 360px; }
         .doc-search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: ${MUTED_DARK}; pointer-events: none; }
         .doc-search-input { width: 100%; padding: 9px 12px 9px 32px; border-radius: 999px; border: 1px solid ${BORDER};
           background: #fff; font-size: 14px; color: ${TEXT_DARK}; outline: none; min-width: 0; }
@@ -181,7 +181,7 @@ export default function DocumentsTab({
 
         /* ---- Grille des dossiers (desktop / tablette) ---- */
         .folder-grid { display: grid; gap: 14px; margin-bottom: 24px; min-width: 0;
-          grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); width: 100%; }
         .admin-folder-card { border-radius: 16px; padding: 16px; background: ${CARD_BG}; color: ${TEXT_DARK};
           text-align: center; cursor: pointer; min-height: 180px; display: flex; flex-direction: column;
           align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; position: relative;
@@ -215,7 +215,7 @@ export default function DocumentsTab({
         /* ================= TELEPHONE : conteneur étroit ================= */
         @container doc (max-width: 599px) {
           .doc-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
-          .doc-actions { width: 100%; }
+          .doc-actions { width: 100%; flex-wrap: wrap; justify-content: stretch; }
           .doc-search { flex: 1 1 100%; max-width: none; }
           .doc-btn { flex: 1 1 auto; padding: 10px 12px; }
           .doc-toggle { flex: 0 0 auto; }

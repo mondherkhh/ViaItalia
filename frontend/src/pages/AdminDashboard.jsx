@@ -30,6 +30,7 @@ import DossierList from "./admin/DossierList";
 import SettingsPage from "./admin/SettingsPage";
 import { OfficeProvider, useOffice } from "../contexts/OfficeContext";
 import InviteStudentModal from "./admin/InviteStudentModal";
+import { ShellRoot, ShellMain, ShellContent } from "../components/layout/shell.styles";
 
 // Register GSAP
 gsap.registerPlugin();
@@ -38,19 +39,9 @@ gsap.registerPlugin();
 const logoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80'%3E%3Ctext x='10' y='50' font-family='Arial, sans-serif' font-size='24' font-weight='bold' fill='white'%3EVia Italia%3C/text%3E%3C/svg%3E";
 
 // Styled Components
-const DashboardContainer = styled.div`
-  min-height: 100vh;
-  width: 100%;
-  background: var(--adm-bg);
-  display: flex;
-  overflow-x: hidden;
-  color: var(--adm-text);
-  transition: background 220ms ease, color 220ms ease;
-
+const DashboardContainer = styled(ShellRoot)`
+  /* صفحات قديمة تستعمل Tailwind classes: نجبرها تتبع tokens في light mode */
   body[data-theme="light"] & {
-    background: var(--adm-bg);
-    color: var(--adm-text);
-
     [class*="text-white"] { color: var(--adm-text) !important; }
     [class*="text-gray-"] { color: var(--adm-muted) !important; }
     [class*="text-green-"] { color: var(--adm-accent) !important; }
@@ -64,18 +55,6 @@ const DashboardContainer = styled.div`
     [class*="bg-purple-"][class*="text-white"] { color: #ffffff !important; }
 
     table { color: var(--adm-text); }
-  }
-
-  body[data-theme="dark"] & {
-    background:
-      radial-gradient(circle at 0% 0%, rgba(19, 138, 91, 0.12), transparent 34%),
-      radial-gradient(circle at 100% 0%, rgba(201, 52, 62, 0.1), transparent 34%),
-      var(--adm-bg);
-    color: var(--adm-text);
-  }
-  
-  @media (max-width: 768px) {
-    flex-direction: column;
   }
 `;
 
@@ -196,31 +175,9 @@ const SidebarItem = styled.div`
   }
 `;
 
-const MainContent = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-`;
+const MainContent = ShellMain;
 
-const Header = styled.header`
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  min-height: 76px;
-  padding: 0 28px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  z-index: 5;
-  background: #071321;
-  border-bottom: 1px solid #13283d;
-
-  body[data-theme="light"] & {
-    background: rgba(255, 255, 255, 0.94);
-    border-bottom-color: #dbe4ea;
-  }
-`;
+/* (Header القديم تحذف: AdminHeaderCard هو اللي يخدم) */
 
 const HeaderLeft = styled.div`
   display: flex;
@@ -274,28 +231,7 @@ const ThemeToggle = styled.button`
   svg { width: 16px; height: 16px; }
 `;
 
-const ContentArea = styled.div`
-  flex: 1;
-  padding: 28px 34px 40px;
-  overflow-y: auto;
-  background: #061321;
-  background-image:
-    linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
-
-  body[data-theme="light"] & {
-    background: #f1f3f2;
-    background-image:
-      linear-gradient(to right, rgba(0,0,0,0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0,0,0,0.04) 1px, transparent 1px);
-    background-size: 32px 32px;
-  }
-  
-  @media (max-width: 768px) {
-    padding-bottom: 5rem;
-  }
-`;
+const ContentArea = ShellContent;
 
 const ContentCard = styled.div`
   background: rgba(255, 255, 255, 0.05);
@@ -560,6 +496,9 @@ function AdminDashboardInner() {
   const [activeDossierId, setActiveDossierId] = useState(null);
   const [showCreateDossierModal, setShowCreateDossierModal] = useState(false);
   const [dossierInitialTab, setDossierInitialTab] = useState("profile");
+  // Étudiant à présélectionner dans la messagerie (bouton « Message » d'une fiche étudiant)
+  const [messagesInitialUserId, setMessagesInitialUserId] = useState(null);
+  useEffect(() => { if (activeMenu !== 'messagerie') setMessagesInitialUserId(null); }, [activeMenu]);
   const [newDossier, setNewDossier] = useState({
     title: '',
     userId: '',
@@ -1887,12 +1826,12 @@ const menuItems = [
   const renderContent = () => {
     switch(activeMenu) {
       case 'dashboard':
-        return <DashboardHome dossiers={dossiers} users={users} payments={payments} appointments={appointments} />;
+        return <DashboardHome dossiers={dossiers} users={users} payments={payments} appointments={appointments} openMessages={() => setActiveMenu('messagerie')} openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} />;
       case 'dossier-detail':
         {
           // Find the selected dossier from activeMenu state; pass real props
           const activeDossier = dossiers.find(d => d.id === activeDossierId) || dossiers[0];
-          return <DossierDetail key={`${activeDossierId}-${dossierInitialTab}`} dossier={activeDossier} users={users} payments={payments} initialTab={dossierInitialTab} />;
+          return <DossierDetail key={`${activeDossierId}-${dossierInitialTab}`} dossier={activeDossier} users={users} payments={payments} initialTab={dossierInitialTab} openMessages={(userId) => { setMessagesInitialUserId(userId); setActiveMenu('messagerie'); }} onUserUpdated={() => fetchAllUsers()} />;
         }
       case 'calendar':
         return <CalendarPage openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} />;
@@ -1905,7 +1844,7 @@ const menuItems = [
       case 'settings':
         return <SettingsPage />;
       case 'messagerie':
-        return <MessagesPage openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} openPayments={() => setActiveMenu('payments')} />;
+        return <MessagesPage key={messagesInitialUserId || "all"} initialUserId={messagesInitialUserId} openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} openPayments={() => setActiveMenu('payments')} />;
       case 'annonces':
         return <AlertsPage openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} openConversation={(userId) => { setActiveMenu('messagerie'); }} />;
       
@@ -2922,4 +2861,3 @@ export default function AdminDashboard() {
     </OfficeProvider>
   );
 }
-

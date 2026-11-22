@@ -1,72 +1,14 @@
 import styled from 'styled-components';
+import { ShellRoot, ShellMain, ShellContent } from '../../../components/layout/shell.styles';
 
-export const DashboardContainer = styled.div`
-  min-height: 100vh;
-  position: relative;
-  overflow-x: hidden;
-  color: var(--client-text, #e8eef7);
-  background: var(--client-bg, #071321);
-  background-image: var(--client-bgGradient, radial-gradient(circle at 85% 5%, rgba(24, 92, 135, .12), transparent 32%), linear-gradient(180deg, #071321 0%, #091727 100%));
-  transition: background 0.3s ease, color 0.3s ease;
+/* Layout مشترك مع الأدمن: components/layout/shell.styles.js
+   (ما بقاش فما !important ولا overlay ولا ألوان hardcoded) */
+export const DashboardContainer = ShellRoot;
 
-  /* Light Mode: keep every dashboard label and value readable in deep black. */
-  body.theme-light &,
-  body.theme-light & * {
-    color: #111111 !important;
-    -webkit-text-fill-color: #111111 !important;
-  }
+/* العميل: الـ sidebar تتحول drawer تحت 1024px */
+export const MainContent = styled(ShellMain).attrs({ $collapseAt: 1024 })``;
 
-  body.theme-light & input::placeholder,
-  body.theme-light & textarea::placeholder {
-    color: #111111 !important;
-    opacity: 1;
-  }
-
-  /* star / particle effect */
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--client-overlay, linear-gradient(90deg, rgba(4, 12, 22, .2), transparent 35%, rgba(10, 27, 44, .16)));
-    pointer-events: none;
-  }
-`;
-
-export const MainContent = styled.div`
-  display: grid;
-  grid-template-columns: 250px 1fr;
-  min-height: 100vh;
-  position: relative;
-
-  @media (max-width: 1024px) {
-    grid-template-columns: 240px 1fr;
-  }
-
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-export const ContentArea = styled.div`
-  flex: 1;
-  padding: 28px 34px 40px;
-  margin-left: 0;
-  margin-top: 0;
-  min-width: 0;
-  transition: all 0.3s ease;
-
-  @media (max-width: 1024px) {
-    margin-left: 240px;
-    padding: 24px 28px 36px;
-  }
-
-  @media (max-width: 768px) {
-    margin-left: 0;
-    margin-top: 70px;
-    padding: 1rem;
-    padding-bottom: 80px;
-  }
-`;
+export const ContentArea = ShellContent;
 
 export const ContentAreaWrapper = styled.div`
   max-width: 1200px;
@@ -210,8 +152,8 @@ export const LoadingContainer = styled.div`
 export const LoadingSpinner = styled.div`
   width: ${props => props.size || '40px'};
   height: ${props => props.size || '40px'};
-  border: ${props => props.borderWidth || '4px'} solid ${props => props.color || 'var(--client-border, rgba(255, 255, 255, 0.3))'};
-  border-top: ${props => props.borderWidth || '4px'} solid ${props => props.spinColor || 'var(--client-text, #111111)'};
+  border: ${props => props.borderWidth || '4px'} solid ${props => props.color || 'var(--adm-border)'};
+  border-top: ${props => props.borderWidth || '4px'} solid ${props => props.spinColor || 'var(--adm-text)'};
   border-radius: 50%;
   animation: spin 1s linear infinite;
   
@@ -230,7 +172,7 @@ export const ErrorContainer = styled.div`
   min-height: ${props => props.minHeight || '200px'};
   padding: 2rem;
   text-align: center;
-  color: var(--client-text, #111111);
+  color: var(--adm-text);
 `;
 
 export const ErrorMessage = styled.div`
@@ -248,7 +190,7 @@ export const EmptyContainer = styled.div`
   min-height: ${props => props.minHeight || '200px'};
   padding: 2rem;
   text-align: center;
-  color: var(--client-muted, rgba(91, 104, 115, 0.75));
+  color: var(--adm-muted);
 `;
 
 export const EmptyMessage = styled.div`
@@ -263,17 +205,15 @@ export const EmptySubMessage = styled.div`
 
 // Card utilities
 export const CardContainer = styled.div`
-  background: var(--client-card, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--client-border, rgba(255, 255, 255, 0.2));
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
   border-radius: ${props => props.borderRadius || '16px'};
   padding: ${props => props.padding || '1.5rem'};
   transition: all 0.3s ease;
-  box-shadow: 0 8px 32px var(--client-shadow, rgba(0, 0, 0, 0.1));
+  box-shadow: var(--adm-shadow);
   
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
   }
   
   @media (max-width: 768px) {
@@ -302,9 +242,8 @@ export const Overlay = styled.div`
 
 // Modal utilities
 export const ModalContainer = styled.div`
-  background: var(--client-card, rgba(255, 255, 255, 0.95));
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--client-border, rgba(255, 255, 255, 0.3));
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
   border-radius: ${props => props.borderRadius || '20px'};
   padding: ${props => props.padding || '2rem'};
   max-width: ${props => props.maxWidth || '500px'};

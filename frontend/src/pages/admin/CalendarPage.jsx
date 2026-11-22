@@ -8,37 +8,24 @@ import { getEvents, createEvent, updateEvent, deleteEvent, getSummary } from "..
 
 /* ── Design tokens (light values are the spec values; dark overrides keep the page readable) ── */
 const Container = styled.div`
-  --cal-card: #EBEEE7;
-  --cal-card-2: #F0F1EE;
-  --cal-border: #DDE2D9;
-  --cal-line: #D5DAD0;
-  --cal-text: #12231B;
-  --cal-muted: #7C877F;
-  --cal-faint: #9AA39C;
-  --cal-green: #0B7A3E;
-  --cal-red: #C62828;
-  --cal-red-soft: #FBE3E3;
-  --cal-blue: #2B5FB4;
-  --cal-blue-soft: #DCE9FB;
-  --cal-amber: #C0902F;
-  --cal-amber-soft: #FBE9C8;
+  /* كل الألوان من tokens مشتركة (styles/theme.css) — تتبدل مع light/dark تلقائيًا */
+  --cal-card: var(--adm-surface);
+  --cal-card-2: var(--adm-panel);
+  --cal-border: var(--adm-border);
+  --cal-line: var(--adm-border);
+  --cal-text: var(--adm-text);
+  --cal-muted: var(--adm-muted);
+  --cal-faint: var(--adm-subtle);
+  --cal-green: var(--adm-accent);
+  --cal-red: var(--adm-danger);
+  --cal-red-soft: var(--adm-danger-soft);
+  --cal-blue: var(--adm-info);
+  --cal-blue-soft: var(--adm-info-soft);
+  --cal-amber: var(--adm-warning);
+  --cal-amber-soft: var(--adm-chip-amber-bg);
   --cal-white: #FFFFFF;
 
   body[data-theme="dark"] & {
-    --cal-card: #16201B;
-    --cal-card-2: #111915;
-    --cal-border: rgba(255,255,255,.10);
-    --cal-line: rgba(255,255,255,.16);
-    --cal-text: #E8F1EB;
-    --cal-muted: #8A9A90;
-    --cal-faint: #6F7E75;
-    --cal-green: #2DBA6A;
-    --cal-red: #E8697A;
-    --cal-red-soft: rgba(200,40,48,.16);
-    --cal-blue: #6FA0E0;
-    --cal-blue-soft: rgba(43,95,180,.18);
-    --cal-amber: #D9A94A;
-    --cal-amber-soft: rgba(192,144,47,.18);
     --cal-white: #16201B;
   }
 

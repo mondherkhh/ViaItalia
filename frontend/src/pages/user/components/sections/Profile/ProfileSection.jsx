@@ -311,7 +311,7 @@ const ProfileSection = () => {
           justifyContent: 'center', 
           alignItems: 'center', 
           padding: '4rem 2rem',
-          color: 'var(--client-text, #111111)',
+          color: 'var(--client-text, var(--adm-text))',
           fontSize: '1.1rem',
           minHeight: '60vh'
         }}>
@@ -320,7 +320,7 @@ const ProfileSection = () => {
               width: '40px',
               height: '40px',
               border: '3px solid var(--client-border, #d9e1de)',
-              borderTopColor: '#4CAF50',
+              borderTopColor: 'var(--adm-accent)',
               borderRadius: '50%',
               animation: 'spin 0.8s linear infinite',
               margin: '0 auto 1rem'
@@ -414,7 +414,7 @@ const ProfileSection = () => {
                     
                     <div style={{ flex: 1 }}>
                       <p style={{ 
-                        color: 'var(--client-text, #111111)',
+                        color: 'var(--client-text, var(--adm-text))',
                         fontSize: '0.9rem',
                         margin: '0 0 0.75rem 0',
                         lineHeight: '1.5'

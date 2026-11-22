@@ -35,7 +35,7 @@ export const ContractHeader = styled.div`
 export const ContractTitle = styled.h1`
   font-size: 2.5rem;
   font-weight: 700;
-  background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #ec4899 100%);
+  background: linear-gradient(135deg, var(--adm-info) 0%, var(--adm-purple) 50%, var(--adm-purple) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -67,7 +67,7 @@ export const ContractStatus = styled.div`
   margin-bottom: 1.5rem;
   
   p {
-    color: #a0a0a0;
+    color: var(--adm-muted);
     margin-bottom: 0.5rem;
     font-size: 0.9rem;
   }
@@ -86,32 +86,32 @@ export const StatusBadge = styled.span`
     switch (props.status) {
       case 'success':
         return `
-          background: rgba(34, 197, 94, 0.2);
-          color: #22c55e;
+          background: color-mix(in srgb, var(--adm-accent) 20%, transparent);
+          color: var(--adm-accent);
           border: none;
         `;
       case 'warning':
         return `
-          background: rgba(251, 191, 36, 0.2);
-          color: #fbbf24;
+          background: color-mix(in srgb, var(--adm-warning) 20%, transparent);
+          color: var(--adm-warning);
           border: none;
         `;
       case 'error':
         return `
-          background: rgba(239, 68, 68, 0.2);
-          color: #ef4444;
+          background: color-mix(in srgb, var(--adm-danger) 20%, transparent);
+          color: var(--adm-danger);
           border: none;
         `;
       case 'info':
         return `
-          background: rgba(59, 130, 246, 0.2);
-          color: #3b82f6;
+          background: color-mix(in srgb, var(--adm-info) 20%, transparent);
+          color: var(--adm-info);
           border: none;
         `;
       default:
         return `
-          background: rgba(107, 114, 128, 0.2);
-          color: #6b7280;
+          background: color-mix(in srgb, var(--adm-muted) 20%, transparent);
+          color: var(--adm-muted);
           border: none;
         `;
     }
@@ -137,20 +137,20 @@ export const ActionButton = styled.button`
   transition: all 0.2s ease;
   
   ${props => props.variant === 'primary' ? `
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, var(--adm-accent) 0%, var(--accent-hover) 100%);
     color: white;
     
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+      box-shadow: 0 8px 25px color-mix(in srgb, var(--adm-accent) 40%, transparent);
     }
   ` : `
-    background: rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--adm-text) 10%, transparent);
     color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid color-mix(in srgb, var(--adm-text) 20%, transparent);
     
     &:hover {
-      background: rgba(255, 255, 255, 0.15);
+      background: color-mix(in srgb, var(--adm-text) 15%, transparent);
       transform: translateY(-2px);
     }
   `}
@@ -163,7 +163,7 @@ export const ActionButton = styled.button`
 `;
 
 export const UploadArea = styled.div`
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--adm-text) 5%, transparent);
   border: none;
   padding: 3rem 2rem;
   text-align: center;
@@ -173,19 +173,19 @@ export const UploadArea = styled.div`
   
   &:hover {
     border: none;
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--adm-text) 8%, transparent);
   }
   
   ${props => props.dragActive && `
     border: none;
-    background: rgba(102, 126, 234, 0.1);
+    background: color-mix(in srgb, var(--adm-accent) 10%, transparent);
   `}
 `;
 
 export const UploadIcon = styled.div`
   font-size: 3rem;
   margin-bottom: 1rem;
-  color: #667eea;
+  color: var(--adm-accent);
   
   svg {
     width: 64px;
@@ -194,7 +194,7 @@ export const UploadIcon = styled.div`
 `;
 
 export const UploadText = styled.div`
-  color: #ffffff;
+  color: var(--adm-text);
   margin-bottom: 1.5rem;
   
   p {
@@ -203,13 +203,13 @@ export const UploadText = styled.div`
   }
   
   small {
-    color: #a0a0a0;
+    color: var(--adm-muted);
     font-size: 0.875rem;
   }
 `;
 
 export const UploadButton = styled.button`
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--adm-accent) 0%, var(--accent-hover) 100%);
   color: white;
   border: none;
   padding: 0.75rem 2rem;
@@ -225,7 +225,7 @@ export const UploadButton = styled.button`
   
   &:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 8px 25px color-mix(in srgb, var(--adm-accent) 40%, transparent);
   }
   
   &:disabled {
@@ -260,21 +260,21 @@ export const EmptyStateIcon = styled.div`
 
 export const EmptyStateText = styled.div`
   h3 {
-    color: #ffffff;
+    color: var(--adm-text);
     font-size: 1.25rem;
     margin-bottom: 0.5rem;
   }
   
   p {
-    color: #a0a0a0;
+    color: var(--adm-muted);
     font-size: 1rem;
   }
 `;
 
 export const ErrorMessage = styled.div`
-  background: rgba(239, 68, 68, 0.1);
+  background: color-mix(in srgb, var(--adm-danger) 10%, transparent);
   border: none;
-  color: #ef4444;
+  color: var(--adm-danger);
   padding: 1rem;
   border-radius: 8px;
   margin-bottom: 1.5rem;
@@ -282,9 +282,9 @@ export const ErrorMessage = styled.div`
 `;
 
 export const SuccessMessage = styled.div`
-  background: rgba(34, 197, 94, 0.1);
+  background: color-mix(in srgb, var(--adm-accent) 10%, transparent);
   border: none;
-  color: #22c55e;
+  color: var(--adm-accent);
   padding: 1rem;
   border-radius: 8px;
   margin-bottom: 1.5rem;
@@ -297,13 +297,13 @@ export const ProgressIndicator = styled.div`
 `;
 
 export const ProgressText = styled.div`
-  color: #ffffff;
+  color: var(--adm-text);
   font-size: 0.875rem;
   margin-bottom: 0.5rem;
 `;
 
 export const ProgressBar = styled.div`
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--adm-text) 10%, transparent);
   border-radius: 10px;
   height: 8px;
   overflow: hidden;
@@ -311,7 +311,7 @@ export const ProgressBar = styled.div`
 
 export const ProgressFill = styled.div`
   height: 100%;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(90deg, var(--adm-accent) 0%, var(--accent-hover) 100%);
   border-radius: 10px;
   transition: width 0.3s ease;
   width: ${props => props.percentage || 0}%;

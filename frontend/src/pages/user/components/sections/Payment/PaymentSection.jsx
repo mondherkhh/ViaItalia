@@ -169,7 +169,7 @@ const PaymentSection = () => {
               strokeWidth="4"
             />
           </LoadingSpinner>
-          <p style={{ color: '#9ca3af', fontSize: '1.125rem' }}>
+          <p style={{ color: 'var(--adm-muted)', fontSize: '1.125rem' }}>
             Chargement des paiements...
           </p>
         </div>
@@ -189,7 +189,7 @@ const PaymentSection = () => {
           <h3 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>
             Erreur de chargement
           </h3>
-          <p style={{ color: '#9ca3af' }}>{error}</p>
+          <p style={{ color: 'var(--adm-muted)' }}>{error}</p>
           <button
             onClick={fetchPayments}
             style={{
@@ -252,7 +252,7 @@ const PaymentSection = () => {
           <PaymentIcon>💳</PaymentIcon>
           <PaymentDetails>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#ffffff' }}>
+              <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--adm-text)' }}>
                 Paiement #{payment.id}
               </h3>
               <PaymentStatus status={getStatusConfig(payment.status).color}>
@@ -262,20 +262,20 @@ const PaymentSection = () => {
             
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
               <div>
-                <p style={{ color: '#9ca3af', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Montant Total</p>
+                <p style={{ color: 'var(--adm-muted)', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Montant Total</p>
                 <PaymentAmount>{payment.prixTotal?.toFixed(2)} DT</PaymentAmount>
               </div>
               <div>
-                <p style={{ color: '#9ca3af', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Montant Payé</p>
+                <p style={{ color: 'var(--adm-muted)', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Montant Payé</p>
                 <PaymentAmount>{payment.prixPaye?.toFixed(2)} DT</PaymentAmount>
               </div>
               <div>
-                <p style={{ color: '#9ca3af', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Reste à Payer</p>
+                <p style={{ color: 'var(--adm-muted)', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Reste à Payer</p>
                 <PaymentAmount>{payment.prixReste?.toFixed(2)} DT</PaymentAmount>
               </div>
               <div>
-                <p style={{ color: '#9ca3af', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Date</p>
-                <p style={{ color: '#e5e7eb', fontSize: '1rem' }}>
+                <p style={{ color: 'var(--adm-muted)', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Date</p>
+                <p style={{ color: 'var(--adm-text)', fontSize: '1rem' }}>
                   {new Date(payment.createdAt).toLocaleDateString('fr-FR')}
                 </p>
               </div>
@@ -284,8 +284,8 @@ const PaymentSection = () => {
             {/* Payment Progress */}
             <PaymentProgress>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ color: '#e5e7eb', fontSize: '0.875rem' }}>Progression du paiement</span>
-                <span style={{ color: '#ffffff', fontSize: '1.125rem', fontWeight: 'bold' }}>
+                <span style={{ color: 'var(--adm-text)', fontSize: '0.875rem' }}>Progression du paiement</span>
+                <span style={{ color: 'var(--adm-text)', fontSize: '1.125rem', fontWeight: 'bold' }}>
                   {calculateProgress(payment)}%
                 </span>
               </div>
@@ -309,21 +309,21 @@ const PaymentSection = () => {
       {/* All Payments List */}
       {payments.length > 0 && (
         <div style={{ marginTop: '2rem' }}>
-          <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#ffffff', marginBottom: '1rem' }}>
+          <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--adm-text)', marginBottom: '1rem' }}>
             Historique des Paiements
           </h3>
           <PaymentGrid>
             {payments.map((payment) => (
               <PaymentCard key={payment.id} style={{ padding: '1rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <span style={{ color: '#e5e7eb', fontSize: '0.875rem' }}>Paiement #{payment.id}</span>
+                  <span style={{ color: 'var(--adm-text)', fontSize: '0.875rem' }}>Paiement #{payment.id}</span>
                   <PaymentStatus status={getStatusConfig(payment.status).color} style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}>
                     {getStatusConfig(payment.status).text}
                   </PaymentStatus>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#ffffff', fontWeight: 'bold' }}>{payment.prixTotal?.toFixed(2)} DT</span>
-                  <span style={{ color: '#9ca3af', fontSize: '0.875rem' }}>
+                  <span style={{ color: 'var(--adm-text)', fontWeight: 'bold' }}>{payment.prixTotal?.toFixed(2)} DT</span>
+                  <span style={{ color: 'var(--adm-muted)', fontSize: '0.875rem' }}>
                     {new Date(payment.createdAt).toLocaleDateString('fr-FR')}
                   </span>
                 </div>
@@ -359,15 +359,15 @@ const PaymentSection = () => {
           zIndex: 1000
         }}>
           <div style={{
-            backgroundColor: '#1f2937',
+            backgroundColor: 'var(--adm-panel)',
             padding: '2rem',
             borderRadius: '0.5rem',
             width: '400px',
-            border: '1px solid #374151'
+            border: '1px solid var(--adm-border)'
           }}>
-            <h3 style={{ color: '#ffffff', marginBottom: '1rem' }}>Ajouter un Paiement</h3>
+            <h3 style={{ color: 'var(--adm-text)', marginBottom: '1rem' }}>Ajouter un Paiement</h3>
             <div style={{ marginBottom: '1rem' }}>
-              <label style={{ color: '#9ca3af', display: 'block', marginBottom: '0.5rem' }}>
+              <label style={{ color: 'var(--adm-muted)', display: 'block', marginBottom: '0.5rem' }}>
                 Montant à payer (DT)
               </label>
               <input
@@ -377,10 +377,10 @@ const PaymentSection = () => {
                 style={{
                   width: '100%',
                   padding: '0.75rem',
-                  backgroundColor: '#374151',
-                  border: '1px solid #4b5563',
+                  backgroundColor: 'var(--adm-input-bg)',
+                  border: '1px solid var(--adm-border)',
                   borderRadius: '0.375rem',
-                  color: '#ffffff'
+                  color: 'var(--adm-text)'
                 }}
                 placeholder="Entrez le montant"
               />

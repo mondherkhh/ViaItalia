@@ -229,10 +229,10 @@ const StudentAction = styled.a`
   }
 `;
 
-export default function MessagesPage({ openDossier, openPayments }) {
+export default function MessagesPage({ openDossier, openPayments, initialUserId }) {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState("All");
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(initialUserId != null ? initialUserId : null);
   const [newMsg, setNewMsg] = useState("");
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -307,6 +307,8 @@ export default function MessagesPage({ openDossier, openPayments }) {
           : [];
 
         setMessages(msgs);
+        // Conversation ouverte => messages de l'étudiant lus (fait baisser le badge)
+        messageService.markRead(selectedId).catch(() => {});
       })
       .catch(() => setMessages([]))
       .finally(() => {
@@ -754,6 +756,23 @@ export default function MessagesPage({ openDossier, openPayments }) {
                             >
                               {m.content}
                             </div>
+
+                            {m.fileName && (
+                              <a
+                                href={`/api/messages/${m.id}/download`}
+                                download={m.fileName}
+                                style={{
+                                  display: "inline-block",
+                                  marginTop: 4,
+                                  fontSize: ".8rem",
+                                  fontWeight: 600,
+                                  color: "inherit",
+                                  textDecoration: "underline",
+                                }}
+                              >
+                                📎 {m.fileName}
+                              </a>
+                            )}
 
                             <div
                               style={{

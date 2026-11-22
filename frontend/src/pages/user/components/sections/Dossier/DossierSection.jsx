@@ -1,843 +1,561 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useAuth } from '../../../../../context/AuthContext';
-import { useTheme } from '../../../../../contexts/ThemeContext';
 import { useDossier } from '../../../hooks/useDossier';
-import { FiFileText, FiEdit3, FiCheckCircle, FiCreditCard, FiSearch, FiGrid, FiList, FiUpload, FiFolderPlus, FiDownload, FiTrash2, FiMoreVertical, FiChevronRight } from 'react-icons/fi';
 import {
-  getStudentDocuments, uploadStudentDocument, downloadStudentDocument, deleteStudentDocument, submitStudentDocument
+  FiFileText, FiEdit3, FiCheckCircle, FiCreditCard, FiSearch, FiGrid, FiList,
+  FiUpload, FiDownload, FiTrash2, FiMoreVertical, FiLock,
+} from 'react-icons/fi';
+import {
+  getStudentDocuments, uploadStudentDocument, downloadStudentDocument, deleteStudentDocument,
 } from '../../../../../api/documentService';
-import {
-  DossierOverviewContainer,
-  DossierContainer,
-  HeaderSection,
-  DossierTitle,
-  MainCard,
-  DossierDetailsCard,
-  DossierDetailRow,
-  DossierDetailLabel,
-  DossierDetailValue,
-  StepStatus,
-  LoadingSpinner,
-  EmptyState,
-  EmptyStateIcon,
-  EmptyStateText,
-  StepIcon
-} from './Dossier.styles';
 
-const STATUS_CONFIG = {
-  VALIDE: { color: 'success', text: 'Terminé', icon: '✓' },
-  EN_COURS: { color: 'warning', text: 'En cours', icon: '🔔' },
-  EN_ATTENTE: { color: 'default', text: 'En attente', icon: '○' }
+/* ───────────────────────── Constantes (mêmes que admin/dossier/DocumentsTab) ───────────────────────── */
+const FOLDERS = ['Personal', 'Academic journey', 'Visa documents', 'Translations', 'Admissions'];
+const FOLDER_LABELS = {
+  Personal: 'Personal',
+  'Academic journey': 'Academic journey',
+  'Visa documents': 'Visa documents',
+  Translations: 'Translations',
+  Admissions: 'Admissions',
 };
+const REQUIRED_FILES = { Personal: 2, 'Academic journey': 3, 'Visa documents': 2, Translations: 2, Admissions: 2 };
+const LEGACY_MAP = { Traduction: 'Translations', Inscription: 'Admissions', Visa: 'Visa documents' };
+const FOLDER_STATE_LABEL = { Complete: 'Complet', Incomplete: 'En cours', Empty: 'Vide' };
+
+/* statuts: même vocabulaire que l'admin (Verified / Pending / Rejected) */
+const normStatus = (s) => {
+  const v = String(s || '').toLowerCase();
+  if (/valid|verif|vérif/.test(v)) return 'Verified';
+  if (/reject|refus/.test(v)) return 'Rejected';
+  return 'Pending';
+};
+const STATUS_LABEL = { Verified: 'Vérifié', Pending: 'En attente', Rejected: 'Refusé' };
+const STATUS_COLOR = { Verified: 'var(--adm-accent)', Pending: 'var(--adm-warning)', Rejected: 'var(--adm-danger)' };
 
 const STEPS_CONFIG = [
-  {
-    id: 'traduction',
-    title: 'Documents',
-    icon: FiFileText,
-    description: 'Traduction et validation des documents',
-    statusKey: 'traductionStatus',
-    canProceed: () => true
-  },
-  {
-    id: 'inscription',
-    title: 'Application',
-    icon: FiEdit3,
-    description: 'Inscription académique et demande d\'admission',
-    statusKey: 'inscriptionStatus',
-    canProceed: (dossier) => dossier.traductionStatus === 'VALIDE'
-  },
-  {
-    id: 'acceptation',
-    title: 'Acceptation',
-    icon: FiCheckCircle,
-    description: "En attente de réponse de l'institution",
-    statusKey: 'acceptationStatus',
-    canProceed: (dossier) => dossier.inscriptionStatus === 'VALIDE'
-  },
-  {
-    id: 'visa',
-    title: 'Visa',
-    icon: FiCreditCard,
-    description: 'Demande et approbation du visa',
-    statusKey: 'visaStatus',
-    canProceed: (dossier) => dossier.acceptationStatus === 'VALIDE'
-  }
+  { id: 'traduction', title: 'Documents', icon: FiFileText, description: 'Traduction et validation des documents', statusKey: 'traductionStatus' },
+  { id: 'inscription', title: 'Application', icon: FiEdit3, description: "Inscription académique et demande d'admission", statusKey: 'inscriptionStatus' },
+  { id: 'acceptation', title: 'Acceptation', icon: FiCheckCircle, description: "En attente de réponse de l'institution", statusKey: 'acceptationStatus' },
+  { id: 'visa', title: 'Visa', icon: FiCreditCard, description: 'Demande et approbation du visa', statusKey: 'visaStatus' },
 ];
 
-const THEME_VARS = {
-  dark: {
-    '--d-card': '#111f2e',
-    '--d-card2': '#16283a',
-    '--d-input': '#0d1c2d',
-    '--d-menu': '#17212d',
-    '--d-border': 'rgba(255,255,255,.14)',
-    '--d-line': 'rgba(255,255,255,.12)',
-    '--d-text': '#e8eef7',
-    '--d-muted': '#9fb3c8',
-    '--d-folder': '#5f7488',
-    '--d-active': 'rgba(23,160,93,.22)',
-    '--d-warn-bg': 'rgba(224,162,58,.14)',
-    '--d-warn-text': '#E8B04F',
-    '--d-shadow': '0 2px 14px rgba(0,0,0,.35)',
-
-    '--d-green': '#28d28b',  '--d-green-soft': 'rgba(40,210,139,.14)',
-    '--d-blue': '#60a5fa',   '--d-blue-soft': 'rgba(96,165,250,.14)',
-    '--d-amber': '#f7c53a',  '--d-amber-soft': 'rgba(247,197,58,.14)',
-    '--d-purple': '#a78bfa', '--d-purple-soft': 'rgba(167,139,250,.14)',
-  },
-  light: {
-    '--d-card': '#ffffff',
-    '--d-card2': '#F4F6F3',
-    '--d-input': '#FAFAFA',
-    '--d-menu': '#ffffff',
-    '--d-border': '#DDE2D9',
-    '--d-line': '#E5E8E4',
-    '--d-text': '#12231B',
-    '--d-muted': '#6B7872',
-    '--d-folder': '#98A39D',
-    '--d-active': '#E8F1E8',
-    '--d-warn-bg': '#FBF0DC',
-    '--d-warn-text': '#8A5A10',
-    '--d-shadow': '0 1px 3px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.05)',
-
-    '--d-green': '#16a34a',  '--d-green-soft': 'rgba(22,163,74,.12)',
-    '--d-blue': '#2563eb',   '--d-blue-soft': 'rgba(37,99,235,.12)',
-    '--d-amber': '#d97706',  '--d-amber-soft': 'rgba(217,119,6,.14)',
-    '--d-purple': '#7c3aed', '--d-purple-soft': 'rgba(124,58,237,.12)',
-  },
+const kindOf = (doc) => {
+  const t = (doc.type || doc.extension || '').toString().toLowerCase().replace('.', '');
+  const n = (doc.fileName || '').toLowerCase();
+  if (t.includes('pdf') || n.endsWith('.pdf')) return { label: 'PDF', color: 'var(--adm-danger)', bg: 'var(--adm-chip-red-bg)' };
+  if (t === 'doc' || t === 'docx' || n.endsWith('.doc') || n.endsWith('.docx')) return { label: 'DOC', color: 'var(--adm-info)', bg: 'var(--adm-chip-blue-bg)' };
+  if (t.includes('jpg') || t.includes('jpeg') || n.endsWith('.jpg') || n.endsWith('.jpeg')) return { label: 'JPG', color: 'var(--adm-accent)', bg: 'var(--adm-chip-green-bg)' };
+  if (t.includes('png') || n.endsWith('.png')) return { label: 'PNG', color: 'var(--adm-accent)', bg: 'var(--adm-chip-green-bg)' };
+  return { label: (t || 'FILE').toUpperCase().slice(0, 4), color: 'var(--adm-muted)', bg: 'var(--adm-chip-gray-bg)' };
 };
 
-const FOLDER_COLORS = {
-  'Personal': '#3B82F6',
-  'Academic journey': '#8B5CF6',
-  'Visa documents': '#F59E0B',
-  'Translations': '#14B8A6',
-  'Admissions': '#16A34A',
-};
+const fmtSize = (s) => (!s ? '-' : s < 1024 ? `${s} B` : s < 1048576 ? `${(s / 1024).toFixed(1)} KB` : `${(s / 1048576).toFixed(1)} MB`);
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
+const folderOf = (d) => { const c = (d.category || d.folder || '').toString(); return LEGACY_MAP[c] || c; };
 
-const FOLDER_UI = {
-  complete: { label: 'Complet', folder: '#0F7A43', badgeBg: 'transparent', badgeColor: '#17A05D' },
-  collecting: { label: 'En cours de collecte', folder: '#B97A1E', badgeBg: 'rgba(224,162,58,.18)', badgeColor: '#B97A1E' },
-  waiting: { label: 'En attente de documents', folder: 'var(--d-folder)', badgeBg: 'var(--d-line)', badgeColor: 'var(--d-muted)' },
-};
+function FolderIcon({ state }) {
+  const color = state === 'Complete' ? 'var(--adm-accent)' : state === 'Incomplete' ? 'var(--adm-warning)' : 'var(--adm-subtle)';
+  return (
+    <svg width="72" height="58" viewBox="0 0 72 58" style={{ display: 'block' }} aria-hidden="true">
+      <path d="M4 12a6 6 0 0 1 6-6h16l6 7h30a6 6 0 0 1 6 6v31a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V12z" fill={color} opacity="0.55" />
+      <path d="M4 20a6 6 0 0 1 6-6h52a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V20z" fill={color} />
+    </svg>
+  );
+}
 
-const DEFAULT_FOLDERS = ["Personal", "Academic journey", "Visa documents", "Translations", "Admissions"];
-
+/* ───────────────────────── Composant ───────────────────────── */
 const DossierSection = () => {
   const { user } = useAuth();
-  const { theme } = useTheme();
-  const light = theme === 'light';
-  const themeVars = THEME_VARS[light ? 'light' : 'dark'];
-  const accentTop = (c) => (light ? { borderTop: `3px solid var(${c})` } : {});
-  const { dossier, isLoading, error } = useDossier(user?.id);
-  const fileRef = useRef(null);
+  const { dossier, isLoading } = useDossier(user?.id);
 
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches);
-  const [expandedFolder, setExpandedFolder] = useState(null);
   const [docs, setDocs] = useState([]);
   const [loadingDocs, setLoadingDocs] = useState(false);
-  const [uploadErr, setUploadErr] = useState(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadSuccess, setUploadSuccess] = useState(false);
-  const [openMenuKey, setOpenMenuKey] = useState(null);
-  const [downloadingFolder, setDownloadingFolder] = useState(null);
-  const [addingFilesFolder, setAddingFilesFolder] = useState(null);
+  const [docError, setDocError] = useState(null);
+  const [notice, setNotice] = useState(null); // { type: 'ok'|'err', text }
+  const [uploading, setUploading] = useState(false);
+  const [allowed, setAllowed] = useState([]);
+
   const [selectedFolder, setSelectedFolder] = useState(null);
-  const [filterType, setFilterType] = useState('Tous');
-  const [filterPerson, setFilterPerson] = useState('Tout le monde');
-  const [filterStatus, setFilterStatus] = useState('Tous les états');
+  const [viewGrid, setViewGrid] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState('Tous les types');
+  const [filterState, setFilterState] = useState('Tous les états');
   const [filterSort, setFilterSort] = useState('Dernière modification');
-  const [selectedFolderFilter, setSelectedFolderFilter] = useState('Tous');
-  const [showFolderPicker, setShowFolderPicker] = useState(false);
-  const [deleteDialog, setDeleteDialog] = useState(null); // { doc, deleting, error }
-  const folderMenuRef = useRef(null);
-  const [folderAccessAllowed, setFolderAccessAllowed] = useState([]);
-  const [folderAccessLoaded, setFolderAccessLoaded] = useState(false);
+  const [openDocMenu, setOpenDocMenu] = useState(null);
+  const [openFolderMenu, setOpenFolderMenu] = useState(null);
+  const fileRef = useRef(null);
+  const uploadFolderRef = useRef(null);
 
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
-    const onChange = (e) => setIsMobile(e.matches);
-    setIsMobile(mq.matches);
-    if (mq.addEventListener) mq.addEventListener('change', onChange);
-    else mq.addListener(onChange);
-    return () => {
-      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
-      else mq.removeListener(onChange);
-    };
+  const flash = useCallback((type, text) => {
+    setNotice({ type, text });
+    setTimeout(() => setNotice(null), 3500);
   }, []);
 
-  useEffect(() => {
-    const onClick = () => setOpenMenuKey(null);
-    const onKey = (e) => { if (e.key === 'Escape') setOpenMenuKey(null); };
-    document.addEventListener('click', onClick);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
-  }, []);
-
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      html, body, * {
-        -ms-overflow-style: none !important;
-        scrollbar-width: none !important;
-      }
-      html::-webkit-scrollbar,
-      body::-webkit-scrollbar,
-      *::-webkit-scrollbar {
-        display: none !important;
-        width: 0 !important;
-        height: 0 !important;
-      }
-      ::-webkit-scrollbar {
-        display: none !important;
-        width: 0 !important;
-        height: 0 !important;
-      }
-      @keyframes fadeInUp {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-    `;
-    document.head.appendChild(style);
-    return () => {
-      if (document.head.contains(style)) document.head.removeChild(style);
-    };
-  }, []);
-
-  const calculateProgress = () => {
-    if (!dossier) return 0;
-    const completedSteps = [
-      dossier.traductionStatus === 'VALIDE',
-      dossier.inscriptionStatus === 'VALIDE',
-      dossier.acceptationStatus === 'VALIDE',
-      dossier.visaStatus === 'VALIDE'
-    ].filter(Boolean).length;
-    return Math.round((completedSteps / 4) * 100);
-  };
-
-  const getNextStep = () => {
-    if (!dossier) return null;
-    if (dossier.traductionStatus !== 'VALIDE') return 'Traduction des documents';
-    if (dossier.inscriptionStatus !== 'VALIDE') return 'Inscription académique';
-    if (dossier.acceptationStatus !== 'VALIDE') return 'Acceptation de l\'institution';
-    if (dossier.visaStatus !== 'VALIDE') return 'Dossier de visa';
-    return 'Processus terminé';
-  };
-
-  const getStatusConfig = (status) => STATUS_CONFIG[status] || STATUS_CONFIG.EN_ATTENTE;
-
-  const isStepLocked = (step) => !step.canProceed(dossier);
-
-  const progress = calculateProgress();
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (!document.hidden) fetchDocs();
-    }, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const filteredDocs = useMemo(() => {
-    let rows = Array.isArray(docs) ? docs : [];
-    if (selectedFolderFilter !== 'Tous') rows = rows.filter((d) => (d.category || '') === selectedFolderFilter);
-    if (filterType !== 'Tous') rows = rows.filter((d) => (d.type || d.extension || '').toUpperCase() === filterType.toUpperCase());
-    if (filterStatus !== 'Tous les états') {
-      const stateMap = { 'En attente': 'PENDING', 'Validé': 'VALIDATED', 'Refusé': 'REJECTED' };
-      rows = rows.filter((d) => (d.status || '') === (stateMap[filterStatus] || filterStatus));
-    }
-    if (filterSort === 'Dernière modification') rows = [...rows].sort((a, b) => (new Date(b.uploadedAt || b.createdAt || 0) - new Date(a.uploadedAt || a.createdAt || 0)));
-    else if (filterSort === 'Plus ancien') rows = [...rows].sort((a, b) => (new Date(a.uploadedAt || a.createdAt || 0) - new Date(b.uploadedAt || b.createdAt || 0)));
-    else if (filterSort === 'Nom A-Z') rows = [...rows].sort((a, b) => (a.title || a.fileName || '').localeCompare(b.title || b.fileName || ''));
-    return rows;
-  }, [docs, selectedFolderFilter, filterType, filterStatus, filterSort]);
-
-  useEffect(() => { fetchDocs(); }, []);
-  const fetchDocs = async () => {
-    setLoadingDocs(true); setUploadErr(null);
+  const fetchDocs = useCallback(async () => {
+    setLoadingDocs(true);
+    setDocError(null);
     try {
       const arr = await getStudentDocuments();
-      setDocs(Array.isArray(arr) ? arr : (arr && Array.isArray(arr.data)) ? arr.data : []);
-    } catch (e) { setUploadErr('Erreur chargement documents'); }
+      setDocs(Array.isArray(arr) ? arr : arr && Array.isArray(arr.data) ? arr.data : []);
+    } catch (e) {
+      setDocError('Erreur de chargement des documents');
+    }
     setLoadingDocs(false);
-  };
-
-  useEffect(() => {
-    const loadAccess = async () => {
-      setFolderAccessLoaded(false);
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch("/api/documents/access", { headers: { Authorization: `Bearer ${token || ""}` } });
-        if (res.ok) {
-          const json = await res.json();
-          const allowed = (json?.data?.allowedFolders || []);
-          setFolderAccessAllowed(allowed);
-        } else {
-          setFolderAccessAllowed([]);
-        }
-      } catch (e) {
-        setFolderAccessAllowed([]);
-      } finally {
-        setFolderAccessLoaded(true);
-      }
-    };
-    loadAccess();
   }, []);
 
-  if (isLoading) {
-    return (
-      <DossierOverviewContainer style={themeVars}>
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '60vh',
-          gap: '1.5rem'
-        }}>
-          <LoadingSpinner viewBox="0 0 50 50" width="80" height="80">
-            <circle
-              cx="25"
-              cy="25"
-              r="20"
-              fill="none"
-              stroke={light ? 'rgba(37, 99, 235, 0.7)' : 'rgba(59, 130, 246, 0.6)'}
-              strokeWidth="4"
-            />
-          </LoadingSpinner>
-          <p style={{ color: 'var(--d-muted)', fontSize: '1.125rem' }}>
-            Chargement de votre dossier...
-          </p>
-        </div>
-      </DossierOverviewContainer>
-    );
-  }
+  useEffect(() => { fetchDocs(); }, [fetchDocs]);
+  useEffect(() => {
+    const t = setInterval(() => { if (!document.hidden) fetchDocs(); }, 30000);
+    return () => clearInterval(t);
+  }, [fetchDocs]);
 
-  if (!dossier) {
-    return (
-      <DossierOverviewContainer style={themeVars}>
-        <EmptyState>
-          <EmptyStateIcon>📁</EmptyStateIcon>
-          <EmptyStateText>
-            <h3 style={{ color: 'var(--d-text)' }}>Aucun dossier trouvé</h3>
-            <p style={{ color: 'var(--d-muted)' }}>Vous n'avez pas encore de dossier administratif</p>
-          </EmptyStateText>
-        </EmptyState>
-      </DossierOverviewContainer>
-    );
-  }
+  // Accès aux dossiers (géré par l'admin: PUT /admin/students/:id/folder-access/:folder)
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/documents/access', { headers: { Authorization: `Bearer ${token || ''}` } });
+        if (res.ok) {
+          const json = await res.json();
+          setAllowed(json?.data?.allowedFolders || []);
+        } else setAllowed([]);
+      } catch (e) { setAllowed([]); }
+    })();
+  }, []);
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploadErr(null); setUploadSuccess(false); setUploadProgress(0);
-    const ext = file.name.split('.').pop().toLowerCase();
-    if (!['pdf','jpg','jpeg','png'].includes(ext)) { setUploadErr('Format non accepté (PDF/JPG/PNG uniquement)'); return; }
-    if (file.size > 10 * 1024 * 1024) { setUploadErr('Fichier trop volumineux (10 Mo max)'); return; }
-    let category = selectedFolder;
-    if (!category) { setShowFolderPicker(true); return; }
-    const form = new FormData(); form.append('file', file); form.append('category', category);
-    try {
-      await uploadStudentDocument(form, {
-        onUploadProgress: (p) => { const pct = p.total ? Math.round((p.loaded / p.total) * 100) : 0; setUploadProgress(pct); }
-      });
-      setUploadSuccess(true); setUploadProgress(100); fetchDocs();
-      setTimeout(() => setUploadSuccess(false), 3000);
-    } catch (err) { setUploadErr(err?.response?.data?.message || 'Échec de l\'envoi — Réessayer'); console.error('UPLOAD ERR:', err?.response?.status, err?.response?.data, err?.message); }
-    if (fileRef.current) fileRef.current.value = '';
+  useEffect(() => {
+    const close = () => { setOpenDocMenu(null); setOpenFolderMenu(null); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', esc); };
+  }, []);
+
+  /* ── dossiers (cartes) ── */
+  const folders = FOLDERS.map((name) => {
+    const count = docs.filter((d) => folderOf(d).toLowerCase() === name.toLowerCase()).length;
+    const req = REQUIRED_FILES[name] || 2;
+    const state = count === 0 ? 'Empty' : count >= req ? 'Complete' : 'Incomplete';
+    return { name, count, state, selected: selectedFolder === name, canUpload: allowed.includes(name) };
+  });
+  const neededFolders = folders.filter((f) => f.canUpload && f.state !== 'Complete').map((f) => f.name);
+
+  /* ── liste filtrée ── */
+  const filtered = useMemo(() => {
+    let rows = Array.isArray(docs) ? docs : [];
+    if (selectedFolder) rows = rows.filter((d) => folderOf(d) === selectedFolder);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      rows = rows.filter((d) => (d.title || d.name || d.fileName || '').toLowerCase().includes(q));
+    }
+    if (filterType !== 'Tous les types') rows = rows.filter((d) => kindOf(d).label === filterType);
+    if (filterState !== 'Tous les états') rows = rows.filter((d) => STATUS_LABEL[normStatus(d.status)] === filterState);
+    const t = (d) => new Date(d.uploadedAt || d.createdAt || 0);
+    if (filterSort === 'Dernière modification') rows = [...rows].sort((a, b) => t(b) - t(a));
+    else if (filterSort === 'Plus ancien') rows = [...rows].sort((a, b) => t(a) - t(b));
+    else rows = [...rows].sort((a, b) => (a.title || a.fileName || '').localeCompare(b.title || b.fileName || ''));
+    return rows;
+  }, [docs, selectedFolder, search, filterType, filterState, filterSort]);
+
+  /* ── actions ── */
+  const doUpload = async (files, folder) => {
+    if (!folder) { flash('err', "Sélectionnez d'abord un dossier"); return; }
+    if (!allowed.includes(folder)) { flash('err', `Le dossier « ${folder} » est verrouillé par votre conseiller`); return; }
+    setUploading(true);
+    let ok = 0;
+    for (const file of files) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'].includes(ext)) { flash('err', `Format non accepté : ${file.name}`); continue; }
+      if (file.size > 10 * 1024 * 1024) { flash('err', `Fichier trop volumineux (10 Mo max) : ${file.name}`); continue; }
+      const form = new FormData();
+      form.append('file', file);
+      form.append('category', folder);
+      try { await uploadStudentDocument(form, { onUploadProgress: () => {} }); ok += 1; }
+      catch (err) { flash('err', err?.response?.data?.message || `Échec de l'envoi : ${file.name}`); }
+    }
+    setUploading(false);
+    if (ok) { flash('ok', ok > 1 ? `${ok} documents envoyés` : 'Document envoyé'); fetchDocs(); }
   };
 
-  const useDownloadDoc = async (id, fileName) => {
+  const pickFiles = (folder) => {
+    const target = folder || selectedFolder;
+    if (!target) { flash('err', "Sélectionnez d'abord un dossier"); return; }
+    if (!allowed.includes(target)) { flash('err', `Le dossier « ${target} » est verrouillé par votre conseiller`); return; }
+    uploadFolderRef.current = target;
+    fileRef.current && fileRef.current.click();
+  };
+
+  const download = async (doc) => {
     try {
-      const res = await downloadStudentDocument(id);
+      const res = await downloadStudentDocument(doc.id);
       const blob = res.data || res;
       const url = URL.createObjectURL(blob);
-      const name = fileName || 'document';
-      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-      alert('Téléchargement réussi');
-    } catch (e) { alert('Téléchargement échoué'); }
+      const a = document.createElement('a');
+      a.href = url; a.download = doc.fileName || 'document';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) { flash('err', 'Téléchargement échoué'); }
   };
 
-  const handleRetryUpload = async () => {
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = '.pdf,.jpg,.jpeg,.png';
-    input.onchange = async (ev) => {
-      const file = ev.target.files?.[0]; if (!file) return;
-      const ext = file.name.split('.').pop().toLowerCase();
-      if (!['pdf','jpg','jpeg','png'].includes(ext)) return;
-      const category = selectedFolder || DEFAULT_FOLDERS[0];
-      const form = new FormData(); form.append('file', file); form.append('category', category);
-      setUploadErr(null); setUploadSuccess(false); setUploadProgress(0);
-      try {
-        await uploadStudentDocument(form, {
-          onUploadProgress: (p) => { const pct = p.total ? Math.round((p.loaded / p.total) * 100) : 0; setUploadProgress(pct); }
-        });
-        setUploadSuccess(true); setUploadProgress(100); fetchDocs();
-        setTimeout(() => setUploadSuccess(false), 3000);
-      } catch (err) { setUploadErr('Échec de l\'envoi — Réessayer'); }
-    };
-    input.click();
+  const downloadFolder = async (name) => {
+    const list = docs.filter((d) => folderOf(d) === name);
+    if (!list.length) { flash('err', 'Aucun fichier à télécharger'); return; }
+    for (const d of list) { // eslint-disable-next-line no-await-in-loop
+      await download(d);
+    }
   };
 
-  const handleDownload = useDownloadDoc;
-
-  const handleDeleteDoc = async (id) => {
+  const remove = async (doc) => {
     if (!window.confirm('Supprimer ce document ?')) return;
-    try { await deleteStudentDocument(id); fetchDocs(); } catch (e) { alert('Suppression échouée'); }
-    setLoadingDocs(false);
+    try { await deleteStudentDocument(doc.id); fetchDocs(); flash('ok', 'Document supprimé'); }
+    catch (e) { flash('err', 'Suppression échouée'); }
   };
 
-  const handleDownloadFolder = async (folder) => {
-    const folderDocs = docs.filter(d => d.category === folder);
-    if (folderDocs.length === 0) { alert('Aucun fichier à télécharger'); return; }
-    setDownloadingFolder(folder);
-    try {
-      if (folderDocs.length === 1) {
-        await handleDownload(folderDocs[0].id, folderDocs[0].fileName);
-      } else {
-        alert('Archive ZIP : ' + folder + '.zip (plusieurs fichiers — télécharger séparément)');
-      }
-    } catch (e) { alert('Téléchargement échoué'); }
-    setDownloadingFolder(null);
-  };
-  const handleMenuDownload = (folder, e) => { e.stopPropagation(); handleDownloadFolder(folder); setOpenMenuKey(null); };
-  const handleMenuUpload = (folder, e) => { e.stopPropagation(); setSelectedFolder(folder); setOpenMenuKey(null); fileRef.current && fileRef.current.click(); };
-  const handleAddFiles = (folder) => {
-    setAddingFilesFolder(folder);
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.multiple = true;
-    input.accept = '.pdf,.doc,.docx,.jpg,.jpeg,.png';
-    input.onchange = async (ev) => {
-      const files = Array.from(ev.target.files || []);
-      if (!files.length) { setAddingFilesFolder(null); return; }
-      for (const file of files) {
-        const ext = file.name.split('.').pop().toLowerCase();
-        if (!['pdf','doc','docx','jpg','jpeg','png'].includes(ext)) { alert('Format non accepté : ' + file.name); continue; }
-        if (file.size > 10 * 1024 * 1024) { alert('Fichier trop volumineux (10 Mo max) : ' + file.name); continue; }
-        const form = new FormData(); form.append('file', file); form.append('category', folder);
-        try {
-          await uploadStudentDocument(form, { onUploadProgress: () => {} });
-        } catch (err) { alert('Échec de l\'envoi : ' + file.name); }
-      }
-      fetchDocs(); setAddingFilesFolder(null);
-    };
-    input.click();
-  };
+  /* ── progression globale (4 étapes) ── */
+  const done = (k) => dossier && dossier[k] === 'VALIDE';
+  const progress = dossier ? Math.round((STEPS_CONFIG.filter((s) => done(s.statusKey)).length / 4) * 100) : 0;
+  const nextStep = !dossier ? null
+    : !done('traductionStatus') ? 'Traduction des documents'
+    : !done('inscriptionStatus') ? 'Inscription académique'
+    : !done('acceptationStatus') ? "Acceptation de l'institution"
+    : !done('visaStatus') ? 'Dossier de visa' : 'Processus terminé';
 
-  const selectStyle = { padding: '6px 28px 6px 10px', borderRadius: 999, border: '1px solid var(--d-border)', fontSize: 12, background: 'var(--d-input)', color: 'var(--d-text)', cursor: 'pointer' };
-
-  const folderState = (cat) => {
-    const list = docs.filter(d => d.category === cat);
-    const count = list.length;
-    const complete = count > 0 && list.every(d => d.status === 'VALIDATED');
-    const key = complete ? 'complete' : count > 0 ? 'collecting' : 'waiting';
-    return { list, count, key };
-  };
-  const neededFolders = folderAccessAllowed.filter(f => DEFAULT_FOLDERS.includes(f) && folderState(f).key !== 'complete');
-
-  const inProgColor = light ? '#d97706' : '#17A05D';
-
-  // Contraintes de largeur communes (light + dark) : le contenu ne dépasse jamais de l'écran
-  const fitWidth = { width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' };
+  if (isLoading) {
+    return <div className="dos-root"><style>{CSS}</style><div className="dos-empty">Chargement de votre dossier...</div></div>;
+  }
+  if (!dossier) {
+    return (
+      <div className="dos-root"><style>{CSS}</style>
+        <div className="dos-panel dos-empty"><strong>Aucun dossier trouvé</strong><br />Vous n'avez pas encore de dossier administratif</div>
+      </div>
+    );
+  }
 
   return (
-    <DossierOverviewContainer
-      style={{ ...themeVars, ...(isMobile ? fitWidth : {}), paddingTop: 0, overflowX: isMobile ? 'clip' : undefined }}
-    >
-      <DossierContainer
-        style={{ ...(isMobile ? fitWidth : {}), paddingTop: 0, marginTop: 0 }}
-      >
-        {/* Header Section */}
-        <HeaderSection style={{ margin: 0, padding: '0.5rem 0 0', minHeight: 'auto' }}>
-          <div style={{ textAlign: 'center' }}>
-            <DossierTitle style={{ marginTop: 0 }}>Mon Dossier Administratif</DossierTitle>
-            <p style={{ color: 'var(--d-muted)', fontSize: '1.125rem', marginTop: '0.5rem' }}>
-              Suivez l'évolution de votre dossier d'admission
-            </p>
+    <div className="dos-root">
+      <style>{CSS}</style>
+      <input
+        ref={fileRef} type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" style={{ display: 'none' }}
+        onChange={(e) => { const f = Array.from(e.target.files || []); if (f.length) doUpload(f, uploadFolderRef.current); e.target.value = ''; }}
+      />
+
+      <div className="dos-wrap">
+        {/* ── Barre d'outils ── */}
+        <div className="doc-toolbar">
+          <div className="doc-h1">Mes documents</div>
+          <div className="doc-actions">
+            <div className="doc-search">
+              <FiSearch size={14} />
+              <input className="doc-search-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un document..." />
+            </div>
+            <div className="doc-toggle">
+              <button aria-pressed={viewGrid} onClick={() => setViewGrid(true)} aria-label="Grille"><FiGrid size={16} /></button>
+              <button aria-pressed={!viewGrid} onClick={() => setViewGrid(false)} aria-label="Liste"><FiList size={16} /></button>
+            </div>
+            <button className="doc-btn doc-upload-btn" onClick={() => pickFiles()} disabled={uploading}>
+              <FiUpload size={14} /> {uploading ? 'Envoi...' : 'Envoyer'}
+            </button>
           </div>
-        </HeaderSection>
+        </div>
 
-        {isMobile ? (
-          /* ───────── Affichage téléphone : liste de dossiers ───────── */
-          <section style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 12, ...fitWidth }}>
-            <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} onChange={handleFileChange} />
+        {notice && <div className={`dos-notice ${notice.type === 'ok' ? 'ok' : 'err'}`}>{notice.text}</div>}
 
-            {neededFolders.length > 0 && (
-              <div style={{ background: 'var(--d-warn-bg)', borderRadius: 14, padding: '14px 16px', display: 'flex', gap: 10, alignItems: 'flex-start', ...fitWidth }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--d-warn-text)', marginTop: 6, flexShrink: 0 }} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--d-warn-text)', lineHeight: 1.35 }}>
-                    Votre conseiller a besoin de documents dans {neededFolders.join(', ')}
-                  </div>
-                  <div style={{ fontSize: 13, color: 'var(--d-warn-text)', opacity: 0.85, marginTop: 4, lineHeight: 1.4 }}>
-                    Seuls les dossiers indiqués ci-dessous sont ouverts pour vous. Le reste est géré par votre agence.
-                  </div>
+        {neededFolders.length > 0 && (
+          <div className="dos-warn">
+            <span className="dos-dot" />
+            <div>
+              <strong>Votre conseiller a besoin de documents dans {neededFolders.join(', ')}</strong>
+              <div>Seuls les dossiers marqués « Envoi autorisé » sont ouverts pour vous. Le reste est géré par votre agence.</div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Grille des dossiers ── */}
+        {viewGrid && (
+          <div className="folder-grid">
+            {folders.map((f) => (
+              <div
+                key={f.name} role="button" tabIndex={0}
+                className="admin-folder-card" data-selected={f.selected ? 'true' : 'false'}
+                onClick={() => setSelectedFolder(f.selected ? null : f.name)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedFolder(f.selected ? null : f.name); } }}
+              >
+                <div className="doc-folder-menu" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" className="doc-icon-btn" aria-label="Menu"
+                    onClick={(e) => { e.stopPropagation(); setOpenFolderMenu((p) => (p === f.name ? null : f.name)); }}>
+                    <FiMoreVertical size={16} />
+                  </button>
+                  {openFolderMenu === f.name && (
+                    <div className="doc-menu" role="menu">
+                      <button type="button" disabled={f.count === 0} onClick={() => { setOpenFolderMenu(null); downloadFolder(f.name); }}>
+                        <FiDownload size={14} /> Télécharger
+                      </button>
+                      <button type="button" disabled={!f.canUpload} onClick={() => { setOpenFolderMenu(null); pickFiles(f.name); }}>
+                        <FiUpload size={14} /> Envoyer des fichiers
+                      </button>
+                    </div>
+                  )}
                 </div>
+                <div style={{ marginTop: 14 }}><FolderIcon state={f.state} /></div>
+                <div className="doc-folder-name">{FOLDER_LABELS[f.name]}</div>
+                <div className="doc-folder-meta">
+                  <span className={`dos-chip st-${f.state}`}>{FOLDER_STATE_LABEL[f.state]}</span>
+                  <span className="doc-folder-count">{f.count === 0 ? 'Aucun fichier' : f.count === 1 ? '1 fichier' : `${f.count} fichiers`}</span>
+                </div>
+                <span className={`doc-lock-badge ${f.canUpload ? 'is-allowed' : 'is-locked'}`}>
+                  <FiLock size={10} /> {f.canUpload ? 'Envoi autorisé' : 'Verrouillé'}
+                </span>
               </div>
-            )}
+            ))}
+          </div>
+        )}
 
-            {DEFAULT_FOLDERS.map(cat => {
-              const { list, count, key } = folderState(cat);
-              const ui = FOLDER_UI[key];
-              const canUpload = folderAccessAllowed.includes(cat);
-              const expanded = expandedFolder === cat;
-              const fc = FOLDER_COLORS[cat];
-              const folderFill = light && key === 'waiting' ? fc : ui.folder;
-              const subtitle = count > 0
-                ? `${count} document${count > 1 ? 's' : ''} · touchez pour ouvrir`
-                : (canUpload ? 'Aucun document · vous pouvez ajouter des fichiers' : 'Aucun document');
-              return (
-                <div
-                  key={cat}
-                  style={{
-                    background: light ? `${fc}14` : 'var(--d-card2)',
-                    border: canUpload ? '1.5px solid #17A05D' : (light ? `1px solid ${fc}40` : '1px solid var(--d-border)'),
-                    borderLeft: light ? `4px solid ${fc}` : undefined,
-                    borderRadius: 16,
-                    padding: '14px 16px',
-                    boxShadow: 'var(--d-shadow)',
-                    ...fitWidth,
-                  }}
-                >
-                  <div
-                    role="button"
-                    onClick={() => { if (count > 0) setExpandedFolder(expanded ? null : cat); }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: count > 0 ? 'pointer' : 'default' }}
-                  >
-                    <FiChevronRight size={16} color="var(--d-muted)" style={{ flexShrink: 0, transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform .2s ease' }} />
-                    <svg width="38" height="31" viewBox="0 0 72 58" style={{ flexShrink: 0 }}>
-                      <path d="M4 10a6 6 0 0 1 6-6h16l6 7h30a6 6 0 0 1 6 6v33a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" style={{ fill: folderFill }} />
-                    </svg>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--d-text)' }}>{cat}</span>
-                        <span style={{ padding: '2px 8px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: ui.badgeBg, color: ui.badgeColor, whiteSpace: 'nowrap' }}>{ui.label}</span>
-                      </div>
-                      <div style={{ fontSize: 13, color: 'var(--d-muted)', marginTop: 3, lineHeight: 1.35 }}>{subtitle}</div>
-                    </div>
-                  </div>
+        {/* ── Tous les documents ── */}
+        <div className="doc-panel">
+          <div style={{ marginBottom: 12 }}>
+            <div className="doc-panel-title">{selectedFolder ? `Dossier : ${selectedFolder}` : 'Tous les documents'}</div>
+            <div className="doc-panel-sub">Tout ce qui est dans votre dossier, du plus récent au plus ancien</div>
+          </div>
 
-                  {expanded && (
-                    <div style={{ marginTop: 12, borderTop: '1px solid var(--d-line)' }}>
-                      {list.map((doc, i) => {
-                        const statusLabel = doc.submittedAt == null ? 'Brouillon' : doc.status === 'VALIDATED' ? 'Validé' : doc.status === 'REJECTED' ? 'Refusé' : 'En attente';
-                        const statusColor = doc.status === 'VALIDATED' ? '#17A05D' : doc.status === 'REJECTED' ? '#E5484D' : '#B97A1E';
-                        return (
-                          <div key={doc.id || i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--d-line)' }}>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--d-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{doc.title || doc.fileName || '-'}</div>
-                              <div style={{ fontSize: 11, fontWeight: 700, color: statusColor, marginTop: 2 }}>{statusLabel}</div>
-                            </div>
-                            <button type="button" aria-label="Télécharger" onClick={() => handleDownload(doc.id, doc.fileName)} style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--d-text)', padding: 6 }}><FiDownload size={16} /></button>
-                            {(doc.status !== 'VALIDATED' && doc.status !== 'Verified') && (
-                              <button type="button" aria-label="Supprimer" onClick={() => setDeleteDialog({ doc, deleting: false, error: null })} style={{ border: 0, background: 'transparent', cursor: 'pointer', color: '#E5484D', padding: 6 }}><FiTrash2 size={16} /></button>
-                            )}
+          <div className="doc-filters">
+            <select className="doc-select" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+              {['Tous les types', 'PDF', 'DOC', 'JPG', 'PNG'].map((v) => <option key={v}>{v}</option>)}
+            </select>
+            <select className="doc-select" value={selectedFolder || 'Tous les dossiers'} onChange={(e) => setSelectedFolder(e.target.value === 'Tous les dossiers' ? null : e.target.value)}>
+              {['Tous les dossiers', ...FOLDERS].map((v) => <option key={v}>{v}</option>)}
+            </select>
+            <select className="doc-select" value={filterState} onChange={(e) => setFilterState(e.target.value)}>
+              {['Tous les états', 'Vérifié', 'En attente', 'Refusé'].map((v) => <option key={v}>{v}</option>)}
+            </select>
+            <select className="doc-select" value={filterSort} onChange={(e) => setFilterSort(e.target.value)}>
+              {['Dernière modification', 'Nom A-Z', 'Plus ancien'].map((v) => <option key={v}>{v}</option>)}
+            </select>
+          </div>
+
+          {loadingDocs && docs.length === 0 ? (
+            <div className="dos-empty">Chargement...</div>
+          ) : docError ? (
+            <div className="dos-empty" style={{ color: 'var(--adm-warning)' }}>{docError}</div>
+          ) : filtered.length === 0 ? (
+            <div className="dos-empty">
+              <div style={{ fontWeight: 600, marginBottom: 10 }}>Aucun document pour le moment</div>
+              <button className="doc-btn doc-upload-btn" onClick={() => pickFiles()}><FiUpload size={14} /> Envoyer</button>
+            </div>
+          ) : (
+            <table className="doc-table">
+              <thead>
+                <tr>
+                  {['Document', 'Dossier', 'Envoyé le', 'Taille', 'État'].map((h) => <th key={h}>{h}</th>)}
+                  <th style={{ width: 36 }} />
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((doc, i) => {
+                  const kind = kindOf(doc);
+                  const ext = (doc.extension || 'pdf').toString().replace('.', '');
+                  const title = (doc.title || doc.fileName || '-').replace(new RegExp(`\\.${ext}$`, 'i'), '');
+                  const key = doc.id ?? `${doc.fileName}-${i}`;
+                  const st = normStatus(doc.status);
+                  return (
+                    <tr key={key}>
+                      <td className="doc-first">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                          <div className="doc-kind" style={{ background: kind.bg, color: kind.color }}>{kind.label}</div>
+                          <div style={{ minWidth: 0 }}>
+                            <div className="doc-fname">{title}</div>
+                            <div className="doc-file">{doc.fileName || '-'}</div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                        </div>
+                      </td>
+                      <td data-label="Dossier">{folderOf(doc) || '-'}</td>
+                      <td data-label="Envoyé le" className="mono">{fmtDate(doc.uploadedAt || doc.createdAt)}</td>
+                      <td data-label="Taille" className="mono">{fmtSize(doc.size || doc.fileSize)}</td>
+                      <td data-label="État">
+                        <span style={{ fontWeight: 700, color: STATUS_COLOR[st] }}>{STATUS_LABEL[st]}</span>
+                        {st === 'Rejected' && doc.rejectionReason ? <div className="doc-file">{doc.rejectionReason}</div> : null}
+                      </td>
+                      <td className="doc-menu-cell" onClick={(e) => e.stopPropagation()}>
+                        <div style={{ position: 'relative' }}>
+                          <button type="button" className="doc-icon-btn" aria-label="Menu"
+                            onClick={(e) => { e.stopPropagation(); setOpenDocMenu((p) => (p === key ? null : key)); }}>
+                            <FiMoreVertical size={16} />
+                          </button>
+                          {openDocMenu === key && (
+                            <div className="doc-menu" role="menu">
+                              <button type="button" onClick={() => { setOpenDocMenu(null); download(doc); }}><FiDownload size={14} /> Télécharger</button>
+                              {st !== 'Verified' && (
+                                <>
+                                  <div className="doc-menu-sep" />
+                                  <button type="button" className="danger" onClick={() => { setOpenDocMenu(null); remove(doc); }}><FiTrash2 size={14} /> Supprimer</button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
 
-                  {canUpload && (
-                    <button
-                      type="button"
-                      onClick={() => { setSelectedFolder(cat); fileRef.current && fileRef.current.click(); }}
-                      style={{ marginTop: 12, width: '100%', border: 0, borderRadius: 12, padding: '13px 16px', background: '#0F7A43', color: '#fff', fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer', boxShadow: '0 6px 16px rgba(15,122,67,.3)' }}
-                    >
-                      <FiUpload size={16} /> Téléverser des fichiers
-                    </button>
-                  )}
+        {/* ── Progression (4 étapes) ── */}
+        <div className="dos-panel" style={{ marginTop: 18 }}>
+          <div className="dos-head">
+            <div>
+              <div className="dos-title">{dossier.title || 'Mon dossier'}</div>
+              <div className="dos-sub">
+                Créé le {fmtDate(dossier.createdAt)} · Prochaine étape : <strong>{nextStep}</strong>
+              </div>
+            </div>
+            <span className="dos-chip dos-chip-green">{progress}%</span>
+          </div>
+          <div className="dos-progress"><div style={{ width: `${progress}%` }} /></div>
+          <div className="dos-steps">
+            {STEPS_CONFIG.map((step, i) => {
+              const completed = done(step.statusKey);
+              const prevDone = i === 0 || done(STEPS_CONFIG[i - 1].statusKey);
+              const inProgress = !completed && (dossier[step.statusKey] === 'EN_COURS' || prevDone);
+              const Icon = step.icon;
+              return (
+                <div key={step.id} className="dos-step">
+                  <div className={`dos-step-ico ${completed ? 'is-done' : inProgress ? 'is-run' : ''}`}>
+                    {completed ? '✓' : <Icon size={18} />}
+                  </div>
+                  <div className="dos-step-name">{step.title}</div>
+                  <span className={`dos-chip ${completed ? 'dos-chip-green' : inProgress ? 'dos-chip-amber' : 'dos-chip-gray'}`}>
+                    {completed ? 'Terminé' : inProgress ? 'En cours' : 'À venir'}
+                  </span>
+                  <div className="dos-step-desc">{step.description}</div>
                 </div>
               );
             })}
-          </section>
-        ) : (
-          <>
-            {/* Mes documents — identique admin All docs */}
-            <section style={{ marginTop: 8, padding: '20px 24px', background: 'var(--d-card)', borderRadius: 16, border: '1px solid var(--d-border)', ...accentTop('--d-green'), boxShadow: 'var(--d-shadow)' }}>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 12 }}>
-                <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--d-text)' }}>Tous les documents</h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <div style={{ position: 'relative' }}><FiSearch size={14} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--d-muted)' }} /><input placeholder="Rechercher..." style={{ padding: '6px 28px 6px 28px', borderRadius: 999, border: '1px solid var(--d-border)', background: 'var(--d-input)', color: 'var(--d-text)', fontSize: 13, width: 220, outline: 'none' }} /></div>
-                  <div style={{ display: 'inline-flex', border: '1px solid var(--d-border)', borderRadius: 8, overflow: 'hidden' }}><button aria-label="Grille" style={{ border: 0, background: 'var(--d-active)', padding: 6, cursor: 'pointer' }}><FiGrid size={14} color="#17A05D" /></button><button aria-label="Liste" style={{ border: 0, background: 'var(--d-card)', padding: 6, cursor: 'pointer', borderLeft: '1px solid var(--d-border)' }}><FiList size={14} color="var(--d-muted)" /></button></div>
-                  <button disabled={folderAccessAllowed.length === 0} onClick={() => { if (!selectedFolder) { setShowFolderPicker(true); return; } fileRef.current && fileRef.current.click(); }} style={{ border: 0, borderRadius: 999, padding: '6px 12px', cursor: folderAccessAllowed.length === 0 ? 'not-allowed' : 'pointer', background: folderAccessAllowed.length === 0 ? '#5b6873' : 'var(--adm-green, #17A05D)', color: '#fff', fontWeight: 600, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, opacity: folderAccessAllowed.length === 0 ? 0.7 : 1 }}><FiUpload size={12} /> Téléverser</button>
-                  {folderAccessAllowed.length === 0 && folderAccessLoaded && <span style={{ fontSize: 11, color: light ? '#b45309' : '#E0A23A', fontWeight: 600 }}>L'ajout de documents sera activé par votre conseiller</span>}
-                <button onClick={() => fetchDocs()} style={{ border: '1px solid var(--d-border)', borderRadius: 999, padding: '6px 10px', cursor: 'pointer', background: 'var(--d-card)', color: 'var(--d-text)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ fontSize: 11 }}>↻</span> Actualiser</button>
-                  <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} onChange={handleFileChange} />
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 14 }}>
-                {['Personal','Academic journey','Visa documents','Translations','Admissions'].map(cat => {
-                  const fc = FOLDER_COLORS[cat];
-                  const count = docs.filter(d => d.category === cat).length;
-                  return (
-                  <div key={cat} onClick={() => setSelectedFolderFilter(cat === selectedFolderFilter ? 'Tous' : cat)} style={{ background: light ? `${fc}14` : 'var(--d-card2)', border: light ? `1px solid ${fc}40` : '1px solid var(--d-border)', borderRadius: 12, padding: 14, textAlign: 'center', position: 'relative', minHeight: 180, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 10, cursor: 'pointer', boxShadow: selectedFolderFilter === cat ? '0 0 0 2px var(--adm-green, #17A05D)' : 'var(--d-shadow)' }}>
-                    <button aria-label="Menu" onClick={(e) => { e.stopPropagation(); setOpenMenuKey(openMenuKey === cat ? null : cat); }} style={{ position: 'absolute', top: 8, right: 8, border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--d-muted)', zIndex: 10 }}><FiMoreVertical size={14} /></button>
-                    {openMenuKey === cat && (
-                      <div ref={folderMenuRef} onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: 28, right: 6, background: 'var(--d-menu)', border: '1px solid var(--d-border)', borderRadius: 12, padding: '6px 0', minWidth: 150, boxShadow: '0 8px 24px rgba(0,0,0,.25)', zIndex: 100 }}>
-                        <button onClick={(e) => { e.stopPropagation(); if (!folderAccessAllowed.includes(cat)) { alert('Dossier verrouillé — accès non autorisé'); return; } handleMenuUpload(cat, e); }} style={{ width: '100%', textAlign: 'left', border: 0, background: folderAccessAllowed.includes(cat) ? 'transparent' : 'var(--d-card2)', padding: '6px 14px', fontSize: 12, color: folderAccessAllowed.includes(cat) ? 'var(--d-text)' : 'var(--d-muted)', cursor: folderAccessAllowed.includes(cat) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: 8 }} disabled={!folderAccessAllowed.includes(cat)}><FiUpload size={14} /> {folderAccessAllowed.includes(cat) ? 'Télécharger' : 'Verrouillé (accès non autorisé)'}</button>
-                        <button onClick={(e) => { e.stopPropagation(); setOpenMenuKey(null); setSelectedFolderFilter(cat); }} style={{ width: '100%', textAlign: 'left', border: 0, background: 'transparent', padding: '6px 14px', fontSize: 12, color: 'var(--d-text)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}><FiSearch size={14} /> Ouvrir</button>
-                      </div>
-                    )}
-                    <div style={{ width: 72, height: 58, marginTop: 14, display: 'block' }}><svg width="72" height="58" viewBox="0 0 72 58" style={{ display: 'block' }}><path d="M4 10a6 6 0 0 1 6-6h16l6 7h30a6 6 0 0 1 6 6v33a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" style={{ fill: light ? fc : 'var(--d-folder)' }} /></svg></div>
-                    <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--d-text)', marginTop: 4 }}>{cat}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                      <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: count > 0 ? 'var(--d-blue-soft)' : 'var(--d-line)', color: count > 0 ? 'var(--d-blue)' : 'var(--d-muted)', whiteSpace: 'nowrap' }}>{count > 0 ? count + ' fichier(s)' : 'Vide'}</span>
-                      <span style={{ fontSize: 12, color: 'var(--d-muted)' }}>{count ? count + ' fichier' + (count > 1 ? 's' : '') : 'Aucun fichier'}</span>
-                    </div>
-                  </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Bloc bas : liste séparée identique admin DocumentsTab */}
-            <section style={{ marginTop: 8, padding: '20px 24px', background: 'var(--d-card)', borderRadius: 16, border: '1px solid var(--d-border)', ...accentTop('--d-blue'), boxShadow: 'var(--d-shadow)' }}>
-              <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--d-text)', marginBottom: 4 }}>Tous les documents</div>
-              <div style={{ fontSize: 12, color: 'var(--d-muted)', marginBottom: 12 }}>Tout ce qui figure sur ce dossier, du plus récent au plus ancien</div>
-
-              <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-                <select value={filterType} onChange={(e) => setFilterType(e.target.value)} style={selectStyle}>
-                  {['Tous', 'PDF', 'DOC', 'JPG', 'PNG'].map(v => <option key={v}>{v}</option>)}
-                </select>
-                <select value={filterPerson} onChange={(e) => setFilterPerson(e.target.value)} style={selectStyle}>
-                  {['Tout le monde', 'Moi', 'L\'équipe'].map(v => <option key={v}>{v}</option>)}
-                </select>
-                <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} style={selectStyle}>
-                  {['Tous les états', 'En attente', 'Validé', 'Refusé'].map(v => <option key={v}>{v}</option>)}
-                </select>
-                <select value={filterSort} onChange={(e) => setFilterSort(e.target.value)} style={selectStyle}>
-                  {['Dernière modification', 'Plus ancien', 'Nom A-Z'].map(v => <option key={v}>{v}</option>)}
-                </select>
-              </div>
-
-              {filteredDocs.length === 0 ? (
-                <div style={{ padding: 30, textAlign: 'center', color: 'var(--d-muted)' }}>
-                  <div style={{ fontWeight: 600, marginBottom: 6 }}>Aucun document</div>
-                  <button onClick={() => fileRef.current && fileRef.current.click()} style={{ padding: '8px 16px', borderRadius: 999, background: 'var(--adm-accent, #0F7A43)', color: '#fff', border: 'none', fontWeight: 600, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}><FiUpload size={14} /> Télécharger</button>
-                </div>
-              ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--d-border)', ...(light ? { background: 'var(--d-card2)' } : {}) }}>
-                      {['Document','Dossier','Type','État','Date','Taille','Actions'].map(h => <th key={h} style={{ textAlign: 'left', padding: '8px 10px', fontSize: 10, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--d-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredDocs.map((doc, i) => (
-                      <tr key={doc.id || i} style={{ borderBottom: '1px solid var(--d-border)', height: 60 }}>
-                        <td style={{ padding: '10px', verticalAlign: 'middle' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div style={{ width: 32, height: 32, borderRadius: 8, background: ((doc.type||'').toLowerCase().replace('.','').includes('pdf')||(doc.fileName||'').toLowerCase().endsWith('.pdf')) ? '#FBE3E3' : (doc.type||'').toUpperCase()==='DOC' ? '#DCE9FB' : ((doc.type||'').toLowerCase().includes('jpg')||(doc.fileName||'').toLowerCase().match(/.(jpg|png)/)) ? '#DDF1E4' : '#F3F4F6', color: ((doc.type||'').toLowerCase().replace('.','').includes('pdf')||((doc.fileName||'').toLowerCase().endsWith('.pdf'))) ? '#C62828' : (doc.type||'').toUpperCase()==='DOC' ? '#2B5FB4' : ((doc.type||'').toLowerCase().includes('jpg')||(doc.fileName||'').toLowerCase().match(/.(jpg|png)/)) ? '#17A05D' : '#7A8780', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 11, flexShrink: 0 }}><span style={{fontSize:10,fontWeight:800}}>{((doc.type||'').toLowerCase().replace('.','').includes('pdf')||((doc.fileName||'').toLowerCase().endsWith('.pdf'))) ? 'PDF' : (doc.type||'').toUpperCase()==='DOC' ? 'DOC' : ((doc.fileName||'').toLowerCase().match(/.(jpg|png)/)) ? 'IMG' : (doc.type||'PDF').toUpperCase()}</span></div>
-                            <div>
-                              <div style={{ fontWeight: 600, color: 'var(--d-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 260 }}>{(doc.title || doc.fileName || '-').replace(new RegExp('.' + (doc.extension || 'pdf') + '$'), '')}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td style={{ padding: '10px', color: 'var(--d-muted)' }}>{doc.category || '-'}</td>
-                        <td style={{ padding: '10px', color: 'var(--d-muted)' }}>{(doc.type || doc.extension || '').toUpperCase()}</td>
-                        <td style={{ padding: '10px' }}>
-                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 999, fontSize: 10, fontWeight: 700, textTransform: 'capitalize', background: doc.submittedAt == null ? '#FFF3CD' : doc.status === 'PENDING' ? '#FBE9C8' : doc.status === 'VALIDATED' ? '#DCE9D0' : doc.status === 'REJECTED' ? '#F3F0F0' : '#F3F4F6', color: doc.submittedAt == null ? '#B7791F' : doc.status === 'PENDING' ? '#B7791F' : doc.status === 'VALIDATED' ? '#047857' : doc.status === 'REJECTED' ? '#C62828' : '#7A8780' }}>{doc.submittedAt == null ? 'Brouillon' : (doc.status || 'PENDING') === 'PENDING' ? 'En attente' : (doc.status || '') === 'VALIDATED' ? 'Validé' : (doc.status || '') === 'REJECTED' ? 'Refusé' : doc.status}</span>
-                          {doc.status === 'REJECTED' && <div style={{ fontSize: 10, color: '#C62828', marginTop: 2 }}>Motif : document incomplet</div>}
-                        </td>
-                        <td style={{ padding: '10px', color: 'var(--d-muted)', fontFamily: 'monospace' }}>{doc.uploadedAt || doc.createdAt ? new Date(doc.uploadedAt || doc.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}</td>
-                        <td style={{ padding: '10px', color: 'var(--d-muted)', fontFamily: 'monospace' }}>{doc.size ? (doc.size < 1024 ? doc.size + ' B' : doc.size < 1024*1024 ? (doc.size/1024).toFixed(1) + ' KB' : (doc.size/(1024*1024)).toFixed(1) + ' MB') : '-'}</td>
-                        <td style={{ padding: '10px', verticalAlign: 'middle' }}>
-                          <div style={{ position: 'relative', display: 'inline-block' }}>
-                            <button type="button" onClick={(e) => { e.stopPropagation(); setOpenMenuKey(openMenuKey === doc.id ? null : doc.id); }} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }} aria-label="Menu"><FiMoreVertical size={14} color="var(--d-muted)" /></button>
-                            {openMenuKey === doc.id && (
-                              <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 4px)', background: 'var(--d-menu)', border: '1px solid var(--d-border)', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,.25)', padding: 6, minWidth: 140, zIndex: 50 }}>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); handleDownload(doc.id, doc.fileName); setOpenMenuKey(null); }} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '8px 10px', border: 'none', background: 'transparent', fontSize: 12.5, color: 'var(--d-text)', fontWeight: 600, cursor: 'pointer', borderRadius: 8 }}><FiDownload size={14} /> Télécharger</button>
-                                {(doc.status !== 'VALIDATED' && doc.status !== 'Verified') && (
-                                  <button type="button" onClick={(e) => { e.stopPropagation(); setOpenMenuKey(null); setDeleteDialog({ doc, deleting: false, error: null }); }} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '8px 10px', border: 'none', background: 'transparent', fontSize: 12.5, color: '#E5484D', fontWeight: 600, cursor: 'pointer', borderRadius: 8 }}><FiTrash2 size={14} /> Supprimer</button>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </section>
-          </>
-        )}
-
-        {/* Delete confirmation dialog */}
-        {deleteDialog && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }} onClick={() => !deleteDialog.deleting && setDeleteDialog(null)}>
-            <div style={{ background: 'var(--d-menu)', border: '1px solid var(--d-border)', borderRadius: 16, padding: 24, maxWidth: 420, width: '100%', boxShadow: '0 20px 40px rgba(0,0,0,.3)', ...themeVars }} onClick={(e) => e.stopPropagation()}>
-              <h3 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--d-text)' }}>Supprimer ce document ?</h3>
-              <div style={{ fontWeight: 600, color: 'var(--d-text)', marginBottom: 4 }}>{deleteDialog.doc?.title || deleteDialog.doc?.fileName || '—'}</div>
-              <div style={{ fontSize: 12, color: 'var(--d-muted)', marginBottom: 16 }}>Cette action ne peut pas être annulée.</div>
-              {deleteDialog.error && <div style={{ color: '#E5484D', fontSize: 12, marginBottom: 12 }}>{deleteDialog.error}</div>}
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button disabled={deleteDialog.deleting} onClick={() => setDeleteDialog(null)} style={{ padding: '8px 14px', borderRadius: 999, border: '1px solid var(--d-border)', background: 'var(--d-card)', color: 'var(--d-text)', fontWeight: 600, fontSize: 13, cursor: deleteDialog.deleting ? 'not-allowed' : 'pointer', opacity: deleteDialog.deleting ? 0.6 : 1 }}>Annuler</button>
-                <button disabled={deleteDialog.deleting} onClick={async () => { setDeleteDialog({ ...deleteDialog, deleting: true, error: null }); try { await deleteStudentDocument(deleteDialog.doc.id); setDeleteDialog(null); fetchDocs(); } catch (err) { setDeleteDialog({ ...deleteDialog, deleting: false, error: err?.response?.data?.message || err?.message || 'Échec de suppression' }); } }} style={{ padding: '8px 14px', borderRadius: 999, border: 'none', background: '#C62828', color: '#fff', fontWeight: 700, fontSize: 13, cursor: deleteDialog.deleting ? 'not-allowed' : 'pointer', opacity: deleteDialog.deleting ? 0.7 : 1 }}>{deleteDialog.deleting ? 'Suppression…' : 'Supprimer'}</button>
-              </div>
-            </div>
           </div>
-        )}
-
-        {showFolderPicker && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }} onClick={() => setShowFolderPicker(false)}>
-            <div style={{ background: 'var(--d-menu)', border: '1px solid var(--d-border)', borderRadius: 16, padding: 20, minWidth: 260, maxWidth: 360, boxShadow: '0 20px 40px rgba(0,0,0,.3)', ...themeVars }} onClick={e => e.stopPropagation()}>
-              <h4 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: 'var(--d-text)' }}>Choisir un dossier</h4>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {DEFAULT_FOLDERS.map(cat => (
-                  <button key={cat} onClick={() => { setSelectedFolder(cat); setShowFolderPicker(false); fileRef.current && fileRef.current.click(); }} style={{ border: light ? `1px solid ${FOLDER_COLORS[cat]}66` : '1px solid var(--d-border)', borderRadius: 999, padding: '6px 12px', background: light ? `${FOLDER_COLORS[cat]}1A` : 'var(--d-card2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', color: 'var(--d-text)' }}>{cat}</button>
-                ))}
-              </div>
-              <button onClick={() => setShowFolderPicker(false)} style={{ marginTop: 12, border: 0, background: 'transparent', fontSize: 12, color: 'var(--d-muted)', cursor: 'pointer', textDecoration: 'underline' }}>Annuler</button>
-            </div>
-          </div>
-        )}
-        {uploadErr && <div style={{ color: '#E5484D', fontSize: 12, marginTop: 6 }}>{uploadErr}</div>}
-        {uploadSuccess && <div style={{ color: light ? '#15803d' : '#28d28b', fontSize: 12, marginTop: 6 }}>Document envoyé</div>}
-        {uploadProgress > 0 && uploadProgress < 100 && (
-          <div style={{ marginTop: 8 }}>
-            <div style={{ height: 6, borderRadius: 999, background: 'var(--d-line)', overflow: 'hidden' }}><div style={{ height: '100%', width: uploadProgress + '%', background: 'var(--adm-green, #17A05D)', borderRadius: 999, transition: 'width 0.2s ease' }} /></div>
-            <div style={{ fontSize: 11, color: 'var(--d-muted)', marginTop: 2 }}>{uploadProgress}%</div>
-          </div>
-        )}
-
-        {/* Progress Card : mobile (light + dark) = pas de double cadre */}
-        <MainCard
-          style={(light || isMobile)
-            ? { background: 'transparent', border: 'none', boxShadow: 'none', backdropFilter: 'none', padding: 0, ...(isMobile ? fitWidth : {}) }
-            : undefined}
-        >
-          <div style={{ padding: isMobile ? '1.25rem 1rem' : '2rem', background: 'var(--d-card)', border: '1px solid var(--d-border)', ...accentTop('--d-amber'), borderRadius: '16px', boxShadow: 'var(--d-shadow)', ...(isMobile ? fitWidth : {}) }}>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--d-text)', textAlign: 'left', marginBottom: '0.25rem' }}>
-              Progression du dossier
-            </h2>
-            <p style={{ fontSize: '0.875rem', color: 'var(--d-muted)', marginBottom: '2rem' }}>
-              Suivi des étapes de votre dossier d'admission
-            </p>
-
-            {/* Stepper horizontal */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', position: 'relative', marginBottom: '2rem' }}>
-              <div style={{ position: 'absolute', top: '24px', left: '12%', right: '12%', height: '2px', background: 'var(--d-line)', zIndex: 0 }} />
-              {STEPS_CONFIG.map((step, index) => {
-                const status = dossier[step.statusKey];
-                const completed = status === 'VALIDE';
-                const inProgress = status === 'EN_COURS';
-                const isUpcoming = !completed && !inProgress;
-                const StepIconComp = step.icon;
-                return (
-                  <div key={step.id} style={{ textAlign: 'center', zIndex: 1, flex: 1, minWidth: 0, position: 'relative' }}>
-                    <div
-                      style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: '50%',
-                        margin: '0 auto 0.75rem auto',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: completed ? '#17A05D' : inProgress ? (light ? 'var(--d-amber-soft)' : 'var(--d-card)') : 'var(--d-card2)',
-                        border: completed ? '2px solid #17A05D' : inProgress ? `2px solid ${inProgColor}` : '2px solid var(--d-border)',
-                        boxShadow: completed ? '0 2px 6px rgba(23,160,93,0.3)' : inProgress ? (light ? '0 0 0 4px var(--d-amber-soft)' : '0 2px 6px rgba(23,160,93,0.15)') : 'none',
-                      }}
-                    >
-                      {completed ? (
-                        <span style={{ color: '#fff', fontWeight: 700, fontSize: '1.1rem' }}>✓</span>
-                      ) : (
-                        <StepIconComp size={20} color={inProgress ? inProgColor : 'var(--d-muted)'} />
-                      )}
-                    </div>
-                    <h4 style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--d-text)', marginBottom: '0.25rem' }}>{step.title}</h4>
-                    <span style={{
-                      display: 'inline-block',
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                      fontSize: '0.65rem',
-                      fontWeight: 600,
-                      background: completed ? '#E6F5EE' : inProgress ? '#FEF7E6' : 'var(--d-card2)',
-                      color: completed ? '#047857' : inProgress ? '#B4881B' : 'var(--d-muted)',
-                      marginBottom: '0.25rem',
-                    }}>
-                      {completed ? 'Terminé' : inProgress ? 'En cours' : 'À venir'}
-                    </span>
-                    <p style={{ fontSize: '0.7rem', color: 'var(--d-muted)', marginTop: '0.25rem', lineHeight: 1.3 }}>{step.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Progress Bar */}
-            <div style={{ background: 'var(--d-card2)', border: '1px solid var(--d-border)', borderRadius: '12px', padding: '1rem 1.25rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <span style={{ fontSize: '0.8rem', color: 'var(--d-muted)', fontWeight: 600 }}>Progression générale</span>
-                <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--d-text)' }}>{progress}%</span>
-              </div>
-              <div style={{ height: 8, borderRadius: 999, background: 'var(--d-line)', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: progress + '%', background: light ? 'linear-gradient(90deg, #16a34a, #14b8a6)' : '#17A05D', borderRadius: 999, transition: 'width 0.4s ease' }} />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem' }}>
-                <span style={{ fontSize: '0.75rem', color: 'var(--d-muted)' }}>
-                  Étapes complétées : {[
-                    dossier.traductionStatus === 'VALIDE',
-                    dossier.inscriptionStatus === 'VALIDE',
-                    dossier.acceptationStatus === 'VALIDE',
-                    dossier.visaStatus === 'VALIDE'
-                  ].filter(Boolean).length} / 4
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '2px 8px', borderRadius: 999, background: '#E6F5EE', color: '#047857', fontSize: '0.7rem', fontWeight: 600 }}>Actif</span>
-              </div>
-            </div>
-          </div>
-        </MainCard>
-
-        {/* Dossier Details Card */}
-        <DossierDetailsCard style={light ? { background: 'var(--d-card)', border: '1px solid var(--d-border)', borderTop: '3px solid var(--d-purple)', boxShadow: 'var(--d-shadow)', backdropFilter: 'none' } : undefined}>
-          <h3 style={{
-            fontSize: '1.5rem',
-            fontWeight: 'bold',
-            color: 'var(--d-text)',
-            marginBottom: '1.5rem'
-          }}>
-            Informations du Dossier
-          </h3>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-            gap: '1.5rem'
-          }}>
-            <DossierDetailRow style={light ? { background: 'var(--d-blue-soft)', border: '1px solid var(--d-border)', borderLeft: '4px solid var(--d-blue)' } : undefined}>
-              <DossierDetailLabel style={{ color: 'var(--d-muted)' }}>Titre du dossier</DossierDetailLabel>
-              <DossierDetailValue style={{ color: 'var(--d-text)' }}>{dossier.title}</DossierDetailValue>
-            </DossierDetailRow>
-
-            <DossierDetailRow style={light ? { background: 'var(--d-green-soft)', border: '1px solid var(--d-border)', borderLeft: '4px solid var(--d-green)' } : undefined}>
-              <DossierDetailLabel style={{ color: 'var(--d-muted)' }}>Date de création</DossierDetailLabel>
-              <DossierDetailValue style={{ color: 'var(--d-text)' }}>
-                {new Date(dossier.createdAt).toLocaleDateString('fr-FR', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric'
-                })}
-              </DossierDetailValue>
-            </DossierDetailRow>
-
-            <DossierDetailRow style={light ? { background: 'var(--d-amber-soft)', border: '1px solid var(--d-border)', borderLeft: '4px solid var(--d-amber)' } : undefined}>
-              <DossierDetailLabel style={{ color: 'var(--d-muted)' }}>Statut actuel</DossierDetailLabel>
-              <StepStatus status="warning" style={{ width: 'fit-content', ...(light ? { color: '#1d4ed8' } : {}) }}>
-                Actif
-              </StepStatus>
-            </DossierDetailRow>
-
-            <DossierDetailRow style={light ? { background: 'var(--d-purple-soft)', border: '1px solid var(--d-border)', borderLeft: '4px solid var(--d-purple)' } : undefined}>
-              <DossierDetailLabel style={{ color: 'var(--d-muted)' }}>Prochaine étape</DossierDetailLabel>
-              <DossierDetailValue style={{ color: 'var(--d-text)' }}>{getNextStep()}</DossierDetailValue>
-            </DossierDetailRow>
-          </div>
-        </DossierDetailsCard>
-      </DossierContainer>
-    </DossierOverviewContainer>
+        </div>
+      </div>
+    </div>
   );
 };
 
 export default DossierSection;
+
+/* Tout le style sur tokens --adm-* (light/dark automatique) — même rendu que l'admin */
+const CSS = `
+.dos-root, .dos-root * { box-sizing: border-box; }
+.dos-root { width: 100%; min-width: 0; color: var(--adm-text); font-family: var(--font-main); }
+.dos-wrap { container-type: inline-size; container-name: doc; width: 100%; min-width: 0; }
+
+.dos-panel, .doc-panel { border-radius: 16px; border: 1px solid var(--adm-border); background: var(--adm-panel);
+  box-shadow: var(--adm-shadow); padding: clamp(14px, 4cqi, 20px); width: 100%; min-width: 0; }
+.dos-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.dos-title { font-weight: 700; font-size: 16px; color: var(--adm-text); }
+.dos-sub { font-size: 12px; color: var(--adm-muted); margin-top: 2px; }
+.dos-sub strong { color: var(--adm-text); }
+.dos-progress { height: 8px; border-radius: 999px; background: var(--adm-surface-2); overflow: hidden; margin-bottom: 18px; }
+.dos-progress > div { height: 100%; background: var(--adm-accent); border-radius: 999px; transition: width .4s ease; }
+.dos-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dos-step { text-align: center; min-width: 0; }
+.dos-step-ico { width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center;
+  background: var(--adm-surface); border: 2px solid var(--adm-border); color: var(--adm-muted); font-weight: 700; }
+.dos-step-ico.is-done { background: var(--adm-accent); border-color: var(--adm-accent); color: #fff; }
+.dos-step-ico.is-run { background: var(--adm-chip-amber-bg); border-color: var(--adm-warning); color: var(--adm-chip-amber-text); }
+.dos-step-name { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.dos-step-desc { font-size: 11px; color: var(--adm-muted); margin-top: 6px; line-height: 1.3; }
+.dos-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.dos-chip-green { background: var(--adm-chip-green-bg); color: var(--adm-chip-green-text); }
+.dos-chip-amber { background: var(--adm-chip-amber-bg); color: var(--adm-chip-amber-text); }
+.dos-chip-gray { background: var(--adm-chip-gray-bg); color: var(--adm-chip-gray-text); }
+.dos-empty { padding: 30px; text-align: center; color: var(--adm-muted); }
+.dos-notice { margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+.dos-notice.ok { background: var(--adm-chip-green-bg); color: var(--adm-chip-green-text); }
+.dos-notice.err { background: var(--adm-danger-soft); color: var(--adm-danger); }
+.dos-warn { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; padding: 12px 14px; border-radius: 14px;
+  background: var(--adm-chip-amber-bg); color: var(--adm-chip-amber-text); font-size: 13px; line-height: 1.4; }
+.dos-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--adm-warning); margin-top: 6px; flex-shrink: 0; }
+
+.doc-toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
+.doc-h1 { font-weight: 700; font-size: clamp(16px, 5cqi, 18px); color: var(--adm-text); }
+.doc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; flex: 1 1 auto; min-width: 0; }
+.doc-search { position: relative; flex: 1 1 180px; min-width: 120px; max-width: 360px; }
+.doc-search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--adm-subtle); pointer-events: none; }
+.doc-search-input { width: 100%; padding: 9px 12px 9px 32px; border-radius: 999px; border: 1px solid var(--adm-border);
+  background: var(--adm-input-bg); font-size: 14px; color: var(--adm-text); outline: none; min-width: 0; }
+.doc-search-input::placeholder { color: var(--adm-subtle); }
+.doc-toggle { display: inline-flex; border: 1px solid var(--adm-border); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.doc-toggle button { border: none; padding: 9px 11px; cursor: pointer; display: inline-flex; align-items: center;
+  background: var(--adm-panel); color: var(--adm-muted); }
+.doc-toggle button[aria-pressed="true"] { background: var(--adm-accent-soft); color: var(--adm-accent); }
+.doc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: 999px;
+  font-weight: 600; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.doc-upload-btn { border: none; background: var(--adm-accent); color: #fff; }
+.doc-upload-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.doc-upload-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+.folder-grid { display: grid; gap: 14px; margin-bottom: 22px; min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); width: 100%; }
+.admin-folder-card { border-radius: 16px; padding: 16px; background: var(--adm-panel); color: var(--adm-text);
+  border: 1px solid var(--adm-border); box-shadow: var(--adm-shadow); text-align: center; cursor: pointer; min-height: 180px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; position: relative; }
+.admin-folder-card:hover { background: var(--adm-hover); }
+.admin-folder-card[data-selected="true"] { border: 1.5px solid var(--adm-accent); }
+.doc-folder-menu { position: absolute; top: 8px; right: 8px; }
+.doc-folder-name { font-weight: 600; font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
+.doc-folder-meta { display: flex; align-items: center; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.doc-folder-count { font-size: 12px; color: var(--adm-muted); }
+.st-Complete { background: transparent; color: var(--adm-accent); }
+.st-Incomplete { background: var(--adm-chip-amber-bg); color: var(--adm-chip-amber-text); }
+.st-Empty { background: var(--adm-chip-gray-bg); color: var(--adm-chip-gray-text); }
+.doc-lock-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+.doc-lock-badge.is-locked { background: var(--adm-chip-gray-bg); color: var(--adm-chip-gray-text); }
+.doc-lock-badge.is-allowed { background: var(--adm-chip-green-bg); color: var(--adm-chip-green-text); }
+.doc-icon-btn { border: none; background: transparent; cursor: pointer; padding: 6px; color: var(--adm-muted); border-radius: 8px; }
+.doc-icon-btn:hover { background: var(--adm-hover); }
+.doc-menu { position: absolute; right: 0; top: calc(100% + 4px); background: var(--adm-panel); border: 1px solid var(--adm-border);
+  border-radius: 12px; box-shadow: var(--adm-shadow); padding: 6px; min-width: 170px; z-index: 50; text-align: left; }
+.doc-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px; border: none; background: transparent;
+  font-size: 13px; font-weight: 600; color: var(--adm-text); cursor: pointer; border-radius: 8px; }
+.doc-menu button:hover:not(:disabled) { background: var(--adm-hover); }
+.doc-menu button:disabled { opacity: .45; cursor: not-allowed; }
+.doc-menu button.danger { color: var(--adm-danger); }
+.doc-menu-sep { height: 1px; background: var(--adm-border); margin: 2px 0; }
+
+.doc-panel-title { font-weight: 700; font-size: 16px; color: var(--adm-text); }
+.doc-panel-sub { font-size: 12px; color: var(--adm-muted); }
+.doc-filters { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.doc-select { flex: 1 1 120px; min-width: 0; padding: 8px 28px 8px 12px; border-radius: 999px; border: 1px solid var(--adm-border);
+  font-size: 13px; background: var(--adm-input-bg); color: var(--adm-text); cursor: pointer; }
+
+.doc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.doc-table th { text-align: left; padding: 8px 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--adm-muted); font-weight: 700; white-space: nowrap; border-bottom: 1px solid var(--adm-border); }
+.doc-table td { padding: 10px; color: var(--adm-muted); vertical-align: middle; }
+.doc-table tr { border-bottom: 1px solid var(--adm-border); height: 60px; }
+.doc-table tbody tr:last-child { border-bottom: none; }
+.doc-table .mono { font-family: monospace; }
+.doc-kind { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 10px; font-weight: 800; }
+.doc-fname { font-weight: 600; color: var(--adm-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.doc-file { font-size: 11px; color: var(--adm-muted); font-family: monospace; overflow-wrap: anywhere; }
+
+@container doc (max-width: 599px) {
+  .doc-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .doc-actions { width: 100%; flex-wrap: wrap; justify-content: stretch; }
+  .doc-search { flex: 1 1 100%; max-width: none; }
+  .doc-btn { flex: 1 1 auto; padding: 10px 12px; }
+  .folder-grid { grid-template-columns: 1fr; gap: 10px; }
+  .admin-folder-card { min-height: 0; padding: 14px 40px 14px 14px; text-align: left; align-items: flex-start; }
+  .dos-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container doc (max-width: 759px) {
+  .doc-table, .doc-table tbody { display: block; width: 100%; }
+  .doc-table thead { display: none; }
+  .doc-table tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; position: relative; height: auto; padding: 12px 0; }
+  .doc-table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0; min-width: 0; }
+  .doc-table td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--adm-muted); flex-shrink: 0; }
+  .doc-table td.doc-first { padding-right: 32px; }
+  .doc-table td.doc-menu-cell { position: absolute; top: 10px; right: 0; width: auto; }
+  .doc-fname { max-width: 100%; }
+}
+`;

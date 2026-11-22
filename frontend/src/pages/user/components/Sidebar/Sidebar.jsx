@@ -16,6 +16,17 @@ import {
   SidebarDivider,
   SidebarBackdrop
 } from './Sidebar.styles';
+import {
+  PanelBrand,
+  PanelBrandTitle,
+  PanelBrandSub,
+  PanelProfile,
+  PanelAvatar,
+  PanelProfileInfo,
+  PanelProfileName,
+  PanelProfileEmail,
+  PanelLogoutButton,
+} from '../../../../components/layout/shell.styles';
 
 const Sidebar = ({ activeMenu, menuItems, onMenuClick, isCollapsed = false, onLogout }) => {
   const sidebarRef = useRef(null);
@@ -92,7 +103,7 @@ const Sidebar = ({ activeMenu, menuItems, onMenuClick, isCollapsed = false, onLo
           <SidebarIcon>{item.icon}</SidebarIcon>
           <SidebarText>{t(item.text)}</SidebarText>
           {badgeCount > 0 && (
-            <SidebarBadge>{badgeCount}</SidebarBadge>
+            <SidebarBadge $red={item.badgeRed !== false}>{badgeCount}</SidebarBadge>
           )}
         </SidebarButton>
       </SidebarItem>
@@ -106,11 +117,10 @@ const Sidebar = ({ activeMenu, menuItems, onMenuClick, isCollapsed = false, onLo
 
   return (
     <SidebarContainer ref={sidebarRef}>
-      {/* En-tête sidebar style admin */}
-      <div style={{ padding: '0 4px 12px', marginBottom: '0.4rem', borderBottom: '1px solid var(--adm-border)' }}>
-        <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--adm-text)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Via Italia</div>
-        <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--adm-muted)', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '2px' }}>ESPACE ÉTUDIANT</div>
-      </div>
+      <PanelBrand>
+        <PanelBrandTitle>Via Italia</PanelBrandTitle>
+        <PanelBrandSub>ESPACE ÉTUDIANT</PanelBrandSub>
+      </PanelBrand>
       {menuGroups.map(group => (
         <SidebarSection key={group.id}>
           <SidebarSectionTitle>{group.title}</SidebarSectionTitle>
@@ -120,67 +130,17 @@ const Sidebar = ({ activeMenu, menuItems, onMenuClick, isCollapsed = false, onLo
         </SidebarSection>
       ))}
 
-      {/* Profile card — label reflects the client, not the admin panel */}
-      <div style={{ marginTop: '1.5rem', padding: '0 4px' }}>
-        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--adm-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem', padding: '0 4px' }}>
-          ViaItalia
-        </div>
-        <div
-          onClick={onLogout}
-          style={{
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: '12px',
-            padding: '12px',
-            borderRadius: '12px',
-            background: 'var(--adm-panel)',
-            border: '1px solid var(--adm-border)',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-            marginTop: '8px',
-            cursor: onLogout ? 'pointer' : 'default',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          <div
-            style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '50%',
-              background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'white',
-              fontWeight: 600,
-              fontSize: '1rem',
-              border: '2px solid rgba(245,158,11,0.3)',
-              position: 'relative',
-              flexShrink: 0
-            }}
-          >
-            {user?.firstName?.[0] || ''}{user?.lastName?.[0] || ''}
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '-2px',
-                right: '-2px',
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                background: '#10b981',
-                border: '2px solid var(--adm-panel)'
-              }}
-            />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, color: 'var(--adm-text)', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {user?.firstName} {user?.lastName}
-            </div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--adm-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.email}</div>
-          </div>
-        </div>
-      </div>
+      {/* نفس بطاقة المستخدم متاع الأدمن، مع زر Déconnexion صريح */}
+      <PanelProfile>
+        <PanelAvatar>{user?.firstName?.[0] || ''}{user?.lastName?.[0] || ''}</PanelAvatar>
+        <PanelProfileInfo>
+          <PanelProfileName>{user?.firstName} {user?.lastName}</PanelProfileName>
+          <PanelProfileEmail>{user?.email}</PanelProfileEmail>
+        </PanelProfileInfo>
+        <PanelLogoutButton type="button" onClick={onLogout} aria-label="Déconnexion">
+          Déconnexion
+        </PanelLogoutButton>
+      </PanelProfile>
     </SidebarContainer>
   );
 };

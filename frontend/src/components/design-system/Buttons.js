@@ -9,9 +9,9 @@ export const Badge = styled.span`
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--adm-accent);
   background: transparent;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--adm-accent);
   border-radius: 999px;
 `;
 
@@ -22,16 +22,16 @@ export const PrimaryButton = styled.button`
   padding: 0.65rem 1.4rem;
   font-weight: 700;
   font-size: 0.95rem;
-  color: #111;
-  background: var(--accent);
+  color: #fff;
+  background: var(--adm-accent);
   border: none;
-  border-radius: 12px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(87,213,59,0.35);
-    background: var(--accent-hover);
+    box-shadow: var(--adm-shadow);
+    filter: brightness(1.08);
   }
 `;
 
@@ -42,27 +42,26 @@ export const SecondaryButton = styled.button`
   padding: 0.65rem 1.4rem;
   font-weight: 600;
   font-size: 0.95rem;
-  color: var(--text-primary);
+  color: var(--adm-text);
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--adm-border);
+  border-radius: 999px;
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease;
   &:hover {
-    background: rgba(255,255,255,0.05);
-    border-color: var(--accent);
+    background: var(--adm-hover);
+    border-color: var(--adm-accent);
   }
 `;
 
 export const Card = styled.article`
-  background: var(--background-secondary);
-  border: 1px solid var(--border);
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
   border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 4px 30px rgba(0,0,0,0.08);
+  box-shadow: var(--adm-shadow);
   transition: transform 150ms ease, box-shadow 150ms ease;
   &:hover {
     transform: translateY(-4px);
-    box-shadow: 0 20px 50px rgba(0,0,0,0.12);
   }
 `;

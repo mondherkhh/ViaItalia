@@ -61,21 +61,10 @@ const Header = ({ onLogout, activeMenu, menuItems = [], onMenuClick, mobileMenuB
     }
   };
 
+  // العناوين تجي من menuConfig العميل (قبل كان يقرا ids متاع الأدمن ويعرض "Tableau de Bord" دايمًا)
   const getTitle = () => {
-    switch (activeMenu) {
-      case 'messagerie': return 'Messagerie';
-      case 'annonces': return 'Annonces';
-      case 'users': return 'Utilisateurs';
-      case 'appointments': return 'Rendez-vous';
-      case 'contracts': return 'Contrats';
-      case 'dossiers': return 'Dossiers';
-      case 'studyForms': return "Formulaires d'étude";
-      case 'payments': return 'Paiements';
-      case 'receipts': return 'Invoices';
-      case 'university-programs': return 'University Programs';
-      case 'reviews': return 'Avis clients';
-      default: return 'Tableau de Bord';
-    }
+    const item = (menuItems || []).find((i) => i.id === activeMenu);
+    return item?.text || 'Tableau de Bord';
   };
 
   return (

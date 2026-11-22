@@ -1,12 +1,7 @@
 import styled from 'styled-components';
+import { HeaderBar, HeaderIconButton } from '../../../../components/layout/shell.styles';
 
-export const HeaderCard = styled.header`
-  background: var(--adm-panel); border: 1px solid var(--adm-border); border-radius: 20px;
-  padding: 0 20px; min-height: 72px; display: flex; justify-content: space-between; align-items: center;
-  z-index: 5; margin: 12px 0; box-shadow: 0 4px 28px rgba(0,0,0,0.08); backdrop-filter: blur(10px);
-  @media (max-width: 768px) { height: 68px; padding: 0 16px; border-radius: 16px; margin: 8px 0; }
-  @media (max-width: 480px) { height: 64px; padding: 0 12px; border-radius: 12px; }
-`;
+export const HeaderCard = styled(HeaderBar)``;
 
 export const HeaderContainer = styled.header`
   position: fixed;
@@ -129,27 +124,7 @@ export const NotificationContainer = styled.div`
 `;
 
 /* ⬇ CORRIGÉ : le texte "Mode sombre" (dans un <span>) est masqué, seule l'icône reste */
-export const ThemeToggle = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 1px solid var(--client-border, #21364c);
-  border-radius: 12px;
-  background: var(--client-surfaceSoft, #0d1c2d);
-  color: var(--client-text, #e8eef7);
-  cursor: pointer;
-  transition: all 0.25s ease;
-  overflow: hidden;
-
-  &:hover {
-    border-color: #20c875;
-    color: #159957;
-    transform: translateY(-1px);
-  }
-
+export const ThemeToggle = styled(HeaderIconButton)`
   span {
     display: none;
   }
@@ -158,11 +133,6 @@ export const ThemeToggle = styled.button`
     width: 1.15rem;
     height: 1.15rem;
     flex: 0 0 auto;
-  }
-
-  @media (max-width: 768px) {
-    width: 38px;
-    height: 38px;
   }
 `;
 
@@ -569,33 +539,27 @@ export const LogoutButton = styled.button`
 `;
 
 export const UserAvatar = styled.div`
-  width: 42px;
-  height: 42px;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  font-weight: 600;
-  font-size: 1rem;
-  border: 2px solid rgba(245, 158, 11, 0.3);
-  transition: all 0.3s ease;
+  border-radius: 50%;
+  background: var(--adm-accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  border: 2px solid var(--adm-accent-soft);
   cursor: pointer;
-  
+  transition: all 0.2s ease;
+
   &:hover {
-    transform: scale(1.05);
-    border-color: rgba(245, 158, 11, 0.5);
-    box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4);
+    box-shadow: 0 0 0 3px var(--adm-accent-soft);
   }
-  
-  @media (max-width: 768px) {
-    width: 38px;
-    height: 38px;
-    font-size: 0.9rem;
-  }
-  
-  @media (max-width: 480px) {
+
+  @media (max-width: 380px) {
     width: 34px;
     height: 34px;
     font-size: 0.8rem;
@@ -613,34 +577,28 @@ export const UserInfo = styled.div`
 `;
 
 export const UserDropdown = styled.div`
-  position: fixed;
-  top: ${props => props.$pos?.top ?? '10px'};
-  right: ${props => props.$pos?.right ?? 8}px;
+  position: relative;
   width: 220px;
-  z-index: 9999;
-  background: var(--client-surfaceSoft, rgba(255,255,255,0.95));
-  color: var(--client-text, #111827);
-  backdrop-filter: blur(25px);
-  border: 1px solid var(--client-border, rgba(255, 255, 255, 0.15));
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  background: var(--adm-panel);
+  color: var(--adm-text);
+  border: 1px solid var(--adm-border);
+  border-radius: 14px;
+  box-shadow: var(--adm-shadow);
   overflow: hidden;
   opacity: ${props => props.$isOpen ? 1 : 0};
   visibility: ${props => props.$isOpen ? 'visible' : 'hidden'};
   transform: ${props => props.$isOpen ? 'translateY(0)' : 'translateY(-10px)'};
-  transition: all 0.3s ease;
-  z-index: 1001;
-  
+  transition: all 0.2s ease;
+
   @media (max-width: 768px) {
-    width: 180px;
-    right: -10px;
+    width: 200px;
   }
 `;
 
 export const UserInfoHeader = styled.div`
   padding: 1rem;
-  border-bottom: 1px solid rgba(0,0,0,0.08);
-  background: rgba(96, 165, 250, 0.12);
+  border-bottom: 1px solid var(--adm-border);
+  background: var(--adm-accent-soft);
 `;
 
 export const UserInfoName = styled.div`
@@ -660,7 +618,7 @@ export const UserMenuItem = styled.button`
   background: none;
   border: none;
   padding: 0.75rem 1rem;
-  color: var(--adm-text, #111827);
+  color: var(--adm-text);
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
@@ -671,14 +629,13 @@ export const UserMenuItem = styled.button`
   text-align: left;
   width: 100%;
 
-  &:hover {
-    background: rgba(96, 165, 250, 0.2);
-    color: var(--adm-text, #111827);
+  &:hover:not(:disabled) {
+    background: var(--adm-hover);
   }
 
-  &:active {
-    background: rgba(96, 165, 250, 0.3);
-    color: var(--adm-text, #111827);
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 `;
 
@@ -867,10 +824,10 @@ export const HeaderSubtitle = styled.div`
   font-size: 0.78rem; color: var(--adm-muted); line-height: 1.3;
 `;
 export const SearchWrapper = styled.div`
-  display: flex; align-items: center; gap: 8px; padding: 0.5rem 0.85rem;
-  background: var(--adm-surface); border: 1px solid var(--adm-border); border-radius: 12px;
-  min-width: 220px; max-width: 320px; flex: 1; transition: border-color 0.2s ease;
-  &:focus-within { border-color: var(--adm-accent); }
+  display: flex; align-items: center; gap: 8px; padding: 0 0.85rem; height: 38px;
+  background: var(--adm-surface); border: 1px solid var(--adm-border); border-radius: 999px;
+  min-width: 220px; max-width: 320px; flex: 1; transition: all 0.2s ease;
+  &:focus-within { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--adm-accent-soft); }
   @media (max-width: 768px) { display: none; }
 `;
 export const SearchInput = styled.input`

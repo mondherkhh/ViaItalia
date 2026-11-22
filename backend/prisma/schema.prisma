@@ -15,6 +15,7 @@ model AgentOffice {
   city      String?  @db.VarChar(120)
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
+  agents    User[]
 
   @@map("agentoffice")
 }
@@ -92,7 +93,7 @@ model UniversityInfo {
   userId          Int
   user            User                  @relation(fields: [userId], references: [id])
   createdAt       DateTime              @default(now())
-  updatedAt       DateTime
+  updatedAt       DateTime @updatedAt
   status          universityinfo_status @default(APPLIED)
   city            String?
   language        String?
@@ -137,7 +138,7 @@ model TimeSlot {
   currentBookings Int      @default(0)
   isAvailable     Boolean  @default(true)
   createdAt       DateTime @default(now())
-  updatedAt       DateTime
+  updatedAt       DateTime @updatedAt
 
   @@map("timeslot")
 }
@@ -180,7 +181,9 @@ model admissionwindow {
   verificationStatus  String    @default("NEEDS_REVIEW")
   confidence          Float?
   createdAt           DateTime  @default(now())
-  updatedAt           DateTime
+  updatedAt           DateTime @updatedAt
+
+  universityProgram   UniversityProgram @relation(fields: [universityProgramId], references: [id], onDelete: Cascade)
 
   @@index([closingDate], map: "AdmissionWindow_closingDate_idx")
   @@index([openingDate], map: "AdmissionWindow_openingDate_idx")
@@ -195,7 +198,7 @@ model announcement {
   type      announcement_type @default(INFO)
   isActive  Boolean           @default(true)
   createdAt DateTime          @default(now())
-  updatedAt DateTime
+  updatedAt DateTime @updatedAt
   link      String?
 }
 
@@ -221,20 +224,23 @@ model contract {
   status    contract_status @default(PENDING)
   userId    Int
   createdAt DateTime        @default(now())
-  updatedAt DateTime
+  updatedAt DateTime @updatedAt
+
+  user      User            @relation(fields: [userId], references: [id])
 
   @@index([userId], map: "Contract_userId_fkey")
 }
 
-model documentfolder {
+model DocumentFolder {
   id        Int      @id @default(autoincrement())
   dossierId Int
   name      String
   status    String   @default("INCOMPLETE")
   createdAt DateTime @default(now())
-  updatedAt DateTime
+  updatedAt DateTime @updatedAt
 
   @@index([dossierId], map: "DocumentFolder_dossierId_fkey")
+  @@map("documentfolder")
 }
 
 model dossier {
@@ -314,14 +320,14 @@ model review {
   reviewedAt DateTime?
   userId     Int
   createdAt  DateTime      @default(now())
-  updatedAt  DateTime
+  updatedAt  DateTime @updatedAt
 
   @@index([createdAt], map: "Review_createdAt_idx")
   @@index([status], map: "Review_status_idx")
   @@index([userId], map: "Review_userId_idx")
 }
 
-model study_in_italy_forms {
+model StudyInItalyForm {
   id               Int      @id @default(autoincrement())
   fullName         String
   phoneNumber      String
@@ -336,7 +342,8 @@ model study_in_italy_forms {
   selectedPack     String
   submissionDate   DateTime @default(now())
   createdAt        DateTime @default(now())
-  updatedAt        DateTime
+  updatedAt        DateTime @updatedAt
+  @@map("study_in_italy_forms")
 }
 
 model studyform {
@@ -350,7 +357,7 @@ model studyform {
   createdAt DateTime? @default(now()) @db.DateTime(0)
 }
 
-model universityprogram {
+model UniversityProgram {
   id                 Int       @id @default(autoincrement())
   university         String
   city               String?
@@ -366,19 +373,21 @@ model universityprogram {
   sourceUrl          String    @db.Text
   lastVerifiedAt     DateTime
   createdAt          DateTime  @default(now())
-  updatedAt          DateTime
+  updatedAt          DateTime @updatedAt
   closingEvidence    String?   @db.LongText
   confidence         Float?
   feeEvidence        String?   @db.LongText
   openingEvidence    String?   @db.LongText
   verificationStatus String    @default("NEEDS_REVIEW")
   tuitionEvidence    String?   @db.LongText
+  admissionWindows   admissionwindow[]
 
   @@index([closingDate], map: "UniversityProgram_closingDate_idx")
   @@index([field], map: "UniversityProgram_field_idx")
   @@index([lastVerifiedAt], map: "UniversityProgram_lastVerifiedAt_idx")
   @@index([university], map: "UniversityProgram_university_idx")
   @@index([verificationStatus], map: "UniversityProgram_verificationStatus_idx")
+  @@map("universityprogram")
 }
 
 model User {
@@ -397,14 +406,18 @@ model User {
   officeId        Int?
   isAgent         Boolean       @default(false)
   allowedSections String?       @db.VarChar(500)
+  agentOffice     AgentOffice?  @relation(fields: [officeId], references: [id])
   studentTasks    StudentTask[]
 
+  contracts       contract[]
   universityInfos UniversityInfo[]
   appointments    appointment[]
   dossiers        dossier[]
   messages        message[]
   receipts       receipt[]
   folderAccesses FolderAccess[] @relation("FolderAccess_user")
+
+  @@index([officeId])
 }
 
 enum dossier_status {
@@ -507,4 +520,16 @@ model FolderAccess {
   @@index([userId], map: "FolderAccess_userId_idx")
   @@index([folder], map: "FolderAccess_folder_idx")
   @@map("folderaccess")
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  fullName  String
+  email     String
+  phone     String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("contact_messages")
 }
