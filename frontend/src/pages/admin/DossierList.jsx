@@ -20,11 +20,25 @@ const ResetBtn = styled.button` padding: .45rem .7rem; border-radius: 999px; bor
 const Chips = styled.div` display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .75rem; `;
 const Chip = styled.button` padding: .3rem .75rem; border-radius: 999px; border: 1px solid ${p => p.$a ? C.green : C.border}; background: ${p => p.$a ? "var(--adm-surface-solid)" : C.card}; color: ${p => p.$a ? C.green : C.muted}; font-size: .72rem; font-weight: 600; cursor: pointer; `;
 const TableWrap = styled.div` background: var(--adm-surface-solid); border: 1px solid ${C.border}; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 14px rgba(20,40,30,.06); `;
-const TH = styled.div` display: flex; gap: 1rem; padding: .55rem .9rem; font-size: .6rem; text-transform: uppercase; letter-spacing: .12em; color: ${C.muted}; font-weight: 700; border-bottom: 1px solid ${C.border}; background: var(--adm-panel); `;
-const TD = styled.div` display: flex; gap: 1rem; align-items: center; padding: .65rem .9rem; border-bottom: 1px solid ${C.border}; `;
+const TH = styled.div` display: flex; gap: 1rem; padding: .55rem .9rem; font-size: .6rem; text-transform: uppercase; letter-spacing: .12em; color: ${C.muted}; font-weight: 700; border-bottom: 1px solid ${C.border}; background: var(--adm-panel);
+  @media (max-width: 768px) { display: none; }
+`;
+// Mobile : chaque ligne devient une carte — étudiant + bouton Open sur la 1re ligne,
+// le reste (étape, documents, cible, langue, tél, notes) passe en dessous.
+const TD = styled.div` display: flex; gap: 1rem; align-items: center; padding: .65rem .9rem; border-bottom: 1px solid ${C.border};
+  @media (max-width: 768px) {
+    flex-wrap: wrap; gap: .5rem .75rem; padding: .8rem .9rem;
+    & > div { width: auto !important; flex: 0 0 auto !important; min-width: 0; }
+    & > div:nth-child(1) { order: 1; flex: 1 1 calc(100% - 90px) !important; overflow: hidden; }
+    & > div:nth-child(8) { order: 2; margin-left: auto; }
+    & > div:nth-child(n+2):nth-child(-n+7) { order: 3; }
+  }
+`;
 const Cell = styled.div` font-size: .82rem; color: ${C.text}; `;
 const Badge = styled.span` display: inline-block; font-size: .65rem; font-weight: 700; padding: .15rem .4rem; border-radius: 999px; `;
-const OpenBtn = styled.a` font-size: .75rem; font-weight: 600; color: ${C.green}; text-decoration: none; border: 1px solid ${C.green}; padding: .2rem .5rem; border-radius: 999px; background: var(--adm-accent-soft); `;
+const OpenBtn = styled.a` font-size: .75rem; font-weight: 600; color: ${C.green}; text-decoration: none; border: 1px solid ${C.green}; padding: .2rem .5rem; border-radius: 999px; background: var(--adm-accent-soft); white-space: nowrap; display: inline-block;
+  @media (max-width: 768px) { padding: .4rem .9rem; font-size: .8rem; }
+`;
 
 export default function DossierList({ users = [], onOpen }) {
   const [search, setSearch] = useState("");
