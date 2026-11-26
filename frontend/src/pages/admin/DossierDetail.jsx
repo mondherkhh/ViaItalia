@@ -2,10 +2,10 @@ import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import {
   FiMoreVertical, FiArrowUpRight, FiBookOpen, FiCheckSquare,
-  FiUser, FiFolder, FiMessageCircle
+  FiUser, FiFolder, FiMessageCircle, FiGlobe
 } from "react-icons/fi";
 
-import { getDocuments, deleteDocument } from "../../api/documentService";
+import { getDocuments, deleteDocument, uploadDossierDocument, fetchDocumentBlob } from "../../api/documentService";
 import universityInfoService from "../../api/universityInfoService";
 import authService from "../../api/authService";
 import { getTasks, createTask, updateTask, deleteTask, logPayment } from "../../api/studentTaskService";
@@ -13,6 +13,7 @@ import ProfileTab from "./dossier/ProfileTab";
 import DocumentsTab from "./dossier/DocumentsTab";
 import UniversitiesTab from "./dossier/UniversitiesTab";
 import TasksTab from "./dossier/TasksTab";
+import VisaTab from "./dossier/VisaTab";
 import { C } from "./dossier/tokens";
 
 const Wrap = styled.div`
@@ -171,18 +172,18 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
   if (!selectedDossier) return <Wrap><Inner><p>Chargement...</p></Inner></Wrap>;
 
   // Invited = compte pas encore approuvé ; Onboarded = compte approuvé (accès dashboard accordé)
-  const stageName = d.status === "PENDING" ? (userObj.isApproved ? "Onboarded" : "Invited") : d.status === "VALIDATED" ? "Choice locked" : d.stage || "Onboarded";
+  const stageName = userObj.stage ? userObj.stage : d.status === "PENDING" ? (userObj.isApproved ? "Onboarded" : "Invited") : d.status === "VALIDATED" ? "Choice locked" : d.stage || "Onboarded";
   const studentPayments = payments ? payments.filter(p => p.userId === d.userId) : [];
 
   const universityInfo = userObj.universityInfo || {};
   const fieldOfStudy = universityInfo.specialty || userObj.specialty || "—";
-  const targetLevel = universityInfo.level
-    || userObj.level
-    || (d.stage ? (d.stage === "EN_COURS" ? "In progress" : d.stage) : "Bachelor");
+  // Niveau visé : uniquement ce que l'étudiant a renseigné (jamais de valeur inventée par défaut)
+  const targetLevel = universityInfo.level || userObj.level || "—";
 
   const nextStageName = stageName === "Invited" ? "Onboarded" : stageName === "Choice locked" ? "Visa" : null;
 
   const moveToNextStage = async () => {
+    if (nextStageName === "Visa") { setActiveTab("visa"); return; } // le passage à Visa se gère dans l'onglet Visa
     if (nextStageName !== "Onboarded") { setStageError("Cette étape n'est pas encore disponible."); return; }
     if (!d.userId) { setStageError("Étudiant introuvable."); return; }
     if (!window.confirm("Passer " + (userObj.firstName || "cet étudiant") + " à « Onboarded » ? Son accès au dashboard étudiant sera accordé.")) return;
@@ -233,8 +234,43 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
     } catch (e) { console.error("delete app error:", e); }
   };
   const handleSetFinalChoice = async (id) => { await handleUpdateApp(id, { isFinalChoice: true }); };
-  const handleUploadOffer = async () => { await loadUniversityInfo(); };
-  const handleViewDoc = (docId) => { alert("View document: " + docId); };
+  // Lettre de pré-inscription : ouvre le sélecteur de fichier, téléverse puis lie le document à la candidature
+  const handleUploadOffer = (appId) => {
+    if (!d?.id) { alert("Dossier introuvable."); return; }
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".pdf,.jpg,.jpeg,.png,.doc,.docx";
+    input.onchange = async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) { alert("Fichier trop volumineux (10 Mo maximum)."); return; }
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("category", "Inscription");
+        fd.append("visibleToStudent", "true");
+        const up = await uploadDossierDocument(d.id, fd);
+        const docId = up && up.data && up.data.id;
+        if (!docId) throw new Error("Réponse du serveur invalide.");
+        await universityInfoService.updateUniversityInfo(appId, { offerDocumentId: docId });
+        await loadUniversityInfo();
+        await loadDocuments();
+      } catch (e) {
+        alert((e && e.response && e.response.data && (e.response.data.message || e.response.data.error)) || (e && e.message) || "Échec du téléversement de la lettre.");
+      }
+    };
+    input.click();
+  };
+  const handleViewDoc = async (docId) => {
+    try {
+      const blob = await fetchDocumentBlob(docId);
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      alert("Impossible d'ouvrir le document.");
+    }
+  };
 
   const folderStatus = (cat) => {
     const folderDocs = documents.filter(doc => (doc.category || "") === cat);
@@ -288,6 +324,9 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
           <Tab $a={activeTab === "tasks"} onClick={() => setActiveTab("tasks")}>
             <FiCheckSquare size={13} /> Tasks <Badge>{openTaskCount}</Badge>
           </Tab>
+          <Tab $a={activeTab === "visa"} onClick={() => setActiveTab("visa")}>
+            <FiGlobe size={13} /> Visa
+          </Tab>
         </TabRow>
 
         {nextStageName && (
@@ -326,6 +365,9 @@ export default function DossierDetail({ dossier, users, payments, initialTab = "
               onCreate={handleCreateApp} onUpdate={handleUpdateApp} onDelete={handleDeleteApp}
               onSetFinalChoice={handleSetFinalChoice} onUploadOfferLetter={handleUploadOffer} onViewDocument={handleViewDoc}
             />
+          )}
+          {activeTab === "visa" && (
+            <VisaTab dossierId={d?.id} hasFinalChoice={Array.isArray(uniApps) && uniApps.some(a => a.isFinalChoice)} onChanged={onUserUpdated} />
           )}
           {activeTab === "tasks" && (
             <TasksTab

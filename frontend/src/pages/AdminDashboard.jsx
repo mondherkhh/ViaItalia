@@ -2,13 +2,13 @@ import MessagesPage from "./admin/MessagesPage";
 import AlertsPage from "./admin/AlertsPage";
 import PaymentsPage from "./admin/PaymentsPage";
 import CalendarPage from "./admin/CalendarPage";
-import React, { useState, useEffect, useContext, useRef } from "react";
+import React, { useState, useEffect, useContext, useRef, useCallback } from "react";
+import { getUnreadAlertCount } from "../api/alertService";
 import styled from "styled-components";
 import { gsap } from "gsap";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
-import { useTranslation } from "../contexts/LanguageContext";
 import { FiArchive, FiBell, FiBookOpen, FiCalendar, FiCreditCard, FiEdit3, FiFileText, FiFolder, FiMessageSquare, FiMoon, FiStar, FiSun, FiUsers, FiX, FiMenu, FiSettings } from "react-icons/fi";
 import axiosInstance from "../api/axiosInstance";
 import messageService from "../api/messageService";
@@ -416,6 +416,9 @@ function AdminDashboardInner() {
   const [showInvite, setShowInvite] = useState(false);
   const goTo = () => {};
   const [users, setUsers] = useState([]);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const refreshUnreadAlerts = useCallback(() => { getUnreadAlertCount().then(setUnreadAlerts).catch(() => {}); }, []);
+  useEffect(() => { refreshUnreadAlerts(); const t = setInterval(refreshUnreadAlerts, 30000); return () => clearInterval(t); }, [refreshUnreadAlerts]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
@@ -1846,7 +1849,7 @@ const menuItems = [
       case 'messagerie':
         return <MessagesPage key={messagesInitialUserId || "all"} initialUserId={messagesInitialUserId} openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} openPayments={() => setActiveMenu('payments')} />;
       case 'annonces':
-        return <AlertsPage openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} openConversation={(userId) => { setActiveMenu('messagerie'); }} />;
+        return <AlertsPage openDossier={(userId, tab) => { setDossierInitialTab(tab || "profile"); const d = dossiers.find(x => x.userId === userId) || (dossiers.find(x => x.id === userId) || null); if (d) { setActiveMenu('dossier-detail'); setActiveDossierId(d.id); setSelectedDossier(d); } else { setActiveMenu('dossier-detail'); setActiveDossierId(userId); setSelectedDossier(null); } }} openConversation={(userId) => { setActiveMenu('messagerie'); }} openReviews={() => setActiveMenu('reviews')} onChanged={refreshUnreadAlerts} />;
       
       case 'users':
         return <AdminUsers users={users} universityInfos={universityInfos} studyForms={studyForms} goTo={goTo} onApprove={(id) => handleUserAccess({ id, isApproved: false })} onRevoke={(id) => handleUserAccess({ id, isApproved: true })} />;
@@ -2807,7 +2810,7 @@ const menuItems = [
         user={user}
         onLogout={handleLogout}
         open={sidebarOpen}
-        counts={{ messagerie: messages.length || 3, annonces: announcements?.filter(a => a.isActive).length || 1 }}
+        counts={{ messagerie: messages.length || 0, annonces: unreadAlerts }}
       />
 
       <MainContent>

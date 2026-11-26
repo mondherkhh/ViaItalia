@@ -1,37 +1,40 @@
-CREATE TABLE IF NOT EXISTS `AdmissionWindow` (
-  `id` INT NOT NULL AUTO_INCREMENT,
-  `universityProgramId` INT NOT NULL,
-  `label` VARCHAR(191) NULL,
-  `callNumber` INT NULL,
-  `placesType` VARCHAR(191) NULL,
-  `openingDate` DATETIME(3) NULL,
-  `closingDate` DATETIME(3) NULL,
-  `applicationFee` VARCHAR(191) NULL,
-  `sourceName` VARCHAR(191) NOT NULL,
-  `sourceUrl` TEXT NOT NULL,
-  `openingEvidence` JSON NULL,
-  `closingEvidence` JSON NULL,
-  `feeEvidence` JSON NULL,
-  `verificationStatus` VARCHAR(191) NOT NULL DEFAULT 'NEEDS_REVIEW',
-  `confidence` DOUBLE NULL,
-  `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  `updatedAt` DATETIME(3) NOT NULL,
-  INDEX `AdmissionWindow_universityProgramId_idx` (`universityProgramId`),
-  INDEX `AdmissionWindow_openingDate_idx` (`openingDate`),
-  INDEX `AdmissionWindow_closingDate_idx` (`closingDate`),
-  INDEX `AdmissionWindow_verificationStatus_idx` (`verificationStatus`),
-  PRIMARY KEY (`id`),
-  CONSTRAINT `AdmissionWindow_universityProgramId_fkey`
-    FOREIGN KEY (`universityProgramId`) REFERENCES `UniversityProgram` (`id`)
-    ON DELETE CASCADE ON UPDATE CASCADE
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- ADDITIVE ONLY : nouvelles colonnes du profil étudiant (identité, passeport, projet d'études).
+-- Aucune colonne existante n'est modifiée ni supprimée.
 
-INSERT INTO `AdmissionWindow`
-  (`universityProgramId`, `label`, `openingDate`, `closingDate`, `applicationFee`, `sourceName`, `sourceUrl`, `openingEvidence`, `closingEvidence`, `feeEvidence`, `verificationStatus`, `confidence`, `createdAt`, `updatedAt`)
-SELECT
-  p.`id`, 'Legacy imported window', p.`openingDate`, p.`closingDate`, p.`applicationFee`, p.`sourceName`, p.`sourceUrl`, p.`openingEvidence`, p.`closingEvidence`, p.`feeEvidence`, p.`verificationStatus`, p.`confidence`, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3)
-FROM `UniversityProgram` p
-WHERE NOT EXISTS (
-  SELECT 1 FROM `AdmissionWindow` w WHERE w.`universityProgramId` = p.`id`
-)
-AND (p.`openingDate` IS NOT NULL OR p.`closingDate` IS NOT NULL OR p.`applicationFee` IS NOT NULL);
+ALTER TABLE `user`
+  ADD COLUMN `dob` DATE NULL,
+  ADD COLUMN `birthPlace` VARCHAR(120) NULL,
+  ADD COLUMN `nationality` VARCHAR(80) NULL,
+  ADD COLUMN `gender` VARCHAR(20) NULL,
+  ADD COLUMN `passportAuthority` VARCHAR(120) NULL,
+  ADD COLUMN `passportIssued` DATE NULL,
+  ADD COLUMN `passportExpires` DATE NULL,
+  ADD COLUMN `completedEducation` VARCHAR(120) NULL,
+  ADD COLUMN `level` VARCHAR(60) NULL,
+  ADD COLUMN `specialty` VARCHAR(255) NULL,
+  ADD COLUMN `languages` VARCHAR(40) NULL,
+  ADD COLUMN `cities` VARCHAR(255) NULL,
+  ADD COLUMN `university` VARCHAR(255) NULL;
+
+ALTER TABLE `study_in_italy_forms`
+  ADD COLUMN `preferredCities` VARCHAR(255) NULL,
+  ADD COLUMN `targetUniversity` VARCHAR(255) NULL;
+
+-- Rattrapage des étudiants existants : on reprend leur dernier formulaire « Study in Italy » (même email),
+-- sans jamais écraser une valeur déjà renseignée.
+UPDATE `user` u
+JOIN (
+  SELECT f.*
+  FROM `study_in_italy_forms` f
+  JOIN (
+    SELECT LOWER(`email`) AS em, MAX(`id`) AS mid
+    FROM `study_in_italy_forms`
+    GROUP BY LOWER(`email`)
+  ) m ON f.`id` = m.`mid`
+) f ON LOWER(f.`email`) = LOWER(u.`email`)
+SET
+  u.`completedEducation` = COALESCE(u.`completedEducation`, f.`currentLevel`),
+  u.`level`              = COALESCE(u.`level`, f.`desiredLevel`),
+  u.`specialty`          = COALESCE(u.`specialty`, f.`desiredSpecialty`),
+  u.`languages`          = COALESCE(u.`languages`,
+                             CASE f.`studyLanguage` WHEN 'Italien' THEN 'ITA' WHEN 'Anglais' THEN 'ENG' ELSE NULL END);

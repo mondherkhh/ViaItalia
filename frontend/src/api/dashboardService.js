@@ -30,7 +30,18 @@ function normalize(payload) {
     announcements: asList(data.announcements),
     messages: asList(data.messages),
     contract: data.contract || null,
-    counts: data.counts || { openTasks: 0, applications: 0, documents: 0 }
+    counts: data.counts || { openTasks: 0, applications: 0, documents: 0 },
+    // Champs calculés par le serveur (même règles que l'admin) : ils doivent traverser normalize()
+    // sinon le composant retombe sur son repli local (étape, documents manquants, messages non lus...).
+    pipelineStage: data.pipelineStage || null,
+    visa: data.visa || null,
+    stageDebug: data.stageDebug || undefined,
+    documentsValidated: data.documentsValidated,
+    documentsMissing: data.documentsMissing,
+    documentsMissingDetail: Array.isArray(data.documentsMissingDetail) ? data.documentsMissingDetail : [],
+    folderProgress: data.folderProgress || null,
+    remainingDue: data.remainingDue,
+    unreadMessages: data.unreadMessages
   };
 }
 

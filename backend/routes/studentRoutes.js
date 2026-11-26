@@ -3,6 +3,48 @@ const router = express.Router();
 const authMiddleware = require('../middlewares/authMiddleware');
 const prisma = require('../config/prisma');
 
+// GET /api/student/calendar — réunions et échéances que l'agence a liées à CET étudiant (userId depuis le token)
+// Les événements sans étudiant restent internes à l'agence. Les champs internes (ownerId, rappel) ne sont pas renvoyés.
+router.get('/calendar', authMiddleware, async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== 'USER') {
+      return res.status(403).json({ success: false, message: 'Accès refusé - Réservé aux étudiants' });
+    }
+    const now = Date.now();
+    const from = new Date(now - 30 * 24 * 3600 * 1000);
+    const to = new Date(now + 180 * 24 * 3600 * 1000);
+    const masters = await prisma.calendarEvent.findMany({ where: { studentId: req.user.userId }, orderBy: { startsAt: 'asc' } });
+    const step = (d, rule) => {
+      const n = new Date(d);
+      if (rule === 'DAILY') n.setUTCDate(n.getUTCDate() + 1);
+      else if (rule === 'WEEKLY') n.setUTCDate(n.getUTCDate() + 7);
+      else n.setUTCMonth(n.getUTCMonth() + 1);
+      return n;
+    };
+    const out = [];
+    for (const ev of masters) {
+      const rule = (ev.repeatRule || '').toUpperCase();
+      const base = { kind: ev.kind, title: ev.title, notes: ev.notes, allDay: ev.allDay, location: ev.location, done: ev.done };
+      const len = ev.endsAt ? new Date(ev.endsAt).getTime() - new Date(ev.startsAt).getTime() : null;
+      if (!rule) {
+        if (ev.startsAt >= from && ev.startsAt <= to) out.push({ ...base, id: String(ev.id), startsAt: ev.startsAt, endsAt: ev.endsAt });
+        continue;
+      }
+      let cur = new Date(ev.startsAt); let guard = 0;
+      while (cur <= to && guard < 500) {
+        guard += 1;
+        if (cur >= from) out.push({ ...base, id: `${ev.id}#${cur.getTime()}`, startsAt: cur, endsAt: len != null ? new Date(cur.getTime() + len) : null });
+        cur = step(cur, rule);
+      }
+    }
+    out.sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+    res.json({ success: true, data: out });
+  } catch (e) {
+    console.error('student calendar error:', e);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
 // GET /api/student/dashboard — aggregated student home; userId ONLY from token
 const { computePipelineStage, computeDocuments, computeRemainingDue, computeUnreadMessages } = require("../utils/studentPipeline");
 router.get('/dashboard', authMiddleware, async (req, res) => {
@@ -36,9 +78,39 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
     const docCount = await prisma.document.count({ where: { dossierId: dossier ? dossier.id : -1 } });
 
     const totalDue = payments.reduce((s, p) => s + Number(p.prixTotal || p.amount || 0), 0);
-    const pipelineStage = computePipelineStage(dossier);
+    const stageResult = await require('../services/journeyStage').getUserJourneyStage(userId, { debug: req.query.debug === '1' });
+    const pipelineStage = typeof stageResult === 'string' ? stageResult : stageResult.stage;
+    const stageDebug = typeof stageResult === 'string' ? undefined : stageResult.debug;
     const documentsValidated = docCount;
-    const documentsMissing = dossier ? Math.max(0, 5 - docCount) : 5;
+    // Documents manquants = fichiers encore attendus dans les dossiers que l'ÉTUDIANT doit alimenter
+    // (Personal, Academic journey, Visa documents) + tout autre dossier que l'agence lui a ouvert.
+    // Un dossier verrouillé compte quand même : il manque bien un document, l'agence doit l'ouvrir pour le recevoir.
+    let folderProgress = { done: 0, total: 5, missingFiles: 0, folders: [] };
+    let allowedList = [];
+    let scopeList = [];
+    try {
+      const fp = require('../services/folderProgress');
+      const access = await require('../services/folderAccess').getAllForStudent(userId);
+      allowedList = (access || []).filter(x => !!x.allowed).map(x => x.folder);
+      scopeList = [...new Set([...fp.STUDENT_FOLDERS, ...allowedList])];
+      const docsAll = dossier ? await prisma.document.findMany({ where: { dossierId: dossier.id }, select: { category: true } }) : [];
+      folderProgress = fp.computeFolderProgress(docsAll, scopeList);
+    } catch (e) { console.error('dashboard folder progress:', e.message); }
+    const documentsMissing = folderProgress.missingFiles;
+    // Détail par dossier (ex. Academic journey : 1 sur 3) ; open = false si l'agence ne l'a pas encore ouvert
+    const documentsMissingDetail = (folderProgress.folders || [])
+      .filter((f) => scopeList.includes(f.name) && f.count < f.required)
+      .map((f) => ({ folder: f.name, count: f.count, required: f.required, open: allowedList.includes(f.name) }));
+
+    // Suivi du visa (étape saisie par l'agence dans l'onglet Visa) : visible par l'étudiant, sans la note interne
+    let visa = null;
+    try {
+      if (dossier) {
+        const t = (await require('../services/visaTracking').get(dossier.id)).tracking;
+        if (t) visa = { step: t.step, appointmentDate: t.appointmentDate || null, updatedAt: t.updatedAt || null };
+        else if (dossier.visaStatus === 'VALIDE') visa = { step: 'ACCEPTED', appointmentDate: null, updatedAt: dossier.updatedAt || null };
+      }
+    } catch (e) { console.error('dashboard visa:', e.message); }
     const remainingDue = Math.max(0, totalDue - totalPaid);
     const unreadMessages = messages.filter(m => m.sender === 'ADMIN' && !m.readAt).length;
 
@@ -49,8 +121,13 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
         dossier: dossier || null,
         progressPercent,
         pipelineStage,
+        ...(stageDebug ? { stageDebug } : {}),
         documentsValidated,
-        documentsMissing,
+        // Parcours terminé (visa accepté) : plus rien à fournir, on n'affiche plus de documents manquants
+        documentsMissing: (visa && visa.step === 'ACCEPTED') ? 0 : documentsMissing,
+        documentsMissingDetail: (visa && visa.step === 'ACCEPTED') ? [] : documentsMissingDetail,
+        folderProgress: { done: folderProgress.done, total: folderProgress.total },
+        visa,
         remainingDue,
         unreadMessages,
         payments: { items: Array.isArray(payments) ? payments : [], totalPaid },

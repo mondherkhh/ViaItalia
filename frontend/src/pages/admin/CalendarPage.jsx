@@ -631,6 +631,9 @@ export default function CalendarPage({ openDossier }) {
                   <option value="">No student</option>
                   {users.map(u => <option key={u.id} value={u.id}>{fullName(u)}</option>)}
                 </select>
+                <div style={{ fontSize: 11, marginTop: 4, color: "var(--cal-faint)" }}>
+                  {form.studentId ? "Visible by this student (Rendez-vous page + notification)." : "Internal: students never see it."}
+                </div>
               </div>
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Remind</label>

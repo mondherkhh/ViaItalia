@@ -5,6 +5,7 @@ const requireStaff = require('../middlewares/roleMiddleware').requireStaff;
 const { requireSection } = require('../middlewares/requireRole');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const staffAlerts = require('../services/staffAlerts');
 // Settings-driven thresholds (defaults when no stored setting exists)
 const getThreshold = async (key, defaultVal) => {
   try {
@@ -16,7 +17,7 @@ const getThreshold = async (key, defaultVal) => {
   return defaultVal;
 };
 
-router.get('/', authMiddleware, requireStaff, requireSection('alerts'), async (req, res) => {
+async function computeAlerts() {
   const results = [];
   try {
     // unanswered
@@ -62,52 +63,11 @@ router.get('/', authMiddleware, requireStaff, requireSection('alerts'), async (r
       }
     } catch (e) { console.error('alerts abandoned block:', e.message); }
 
-    // task_done
-    try {
-      const tasks = await prisma.message.findMany({ where: { sender: 'USER' }, select: { id: true, userId: true, content: true, createdAt: true }, orderBy: { createdAt: 'asc' } });
-      for (const t of tasks) {
-        try {
-          const completedAt = t.createdAt;
-          const diffMs = new Date() - new Date(completedAt);
-          if (diffMs <= 30 * 86400000 && diffMs >= 0) {
-            const user = await prisma.user.findUnique({ where: { id: t.userId }, select: { id: true, firstName: true, lastName: true, createdAt: true } }).catch(() => null);
-            const year = user ? new Date(user.createdAt).getFullYear() : 2024;
-            const caseRef = `VIA-${year}-${String(t.userId || t.id).padStart(4, '0')}`;
-            results.push({ id: `taskdone-${t.id}`, type: 'task_done', severity: 'green', title: `${user ? (user.firstName || '') + ' ' + (user.lastName || '') : 'Student'} completed a task`, description: t.content ? t.content.slice(0, 120) : '', userId: t.userId, dossierId: null, caseRef, createdAt: completedAt, group: new Date().toDateString() === new Date(completedAt).toDateString() ? 'today' : 'earlier' });
-          }
-        } catch (e) { console.error('alerts task_done per-task:', e.message); }
-      }
-    } catch (e) { console.error('alerts task_done block:', e.message); }
-
-    // new_message
-    try {
-      const messagesAll = await prisma.message.findMany({ select: { id: true, content: true, sender: true, userId: true, createdAt: true }, orderBy: { createdAt: 'asc' } });
-      const recentMessages = messagesAll.filter(m => m.sender === 'USER');
-      const groupedByUser = {};
-      for (const m of recentMessages) {
-        if (!groupedByUser[m.userId] || new Date(m.createdAt) > new Date(groupedByUser[m.userId].createdAt)) groupedByUser[m.userId] = m;
-      }
-      for (const userIdStr in groupedByUser) {
-        try {
-          const msg = groupedByUser[userIdStr];
-          const diffMs = new Date() - new Date(msg.createdAt);
-          if (diffMs <= 7 * 86400000 && diffMs >= 0) {
-            const alreadyUnanswered = results.find(r => r.type === 'unanswered' && r.userId === msg.userId);
-            if (alreadyUnanswered) continue;
-            const user = await prisma.user.findUnique({ where: { id: msg.userId }, select: { id: true, firstName: true, lastName: true, createdAt: true } }).catch(() => null);
-            const year = user ? new Date(user.createdAt).getFullYear() : 2024;
-            const caseRef = `VIA-${year}-${String(msg.userId).padStart(4, '0')}`;
-            results.push({ id: `newmsg-${msg.userId}-${msg.id}`, type: 'new_message', severity: 'blue', title: `${user ? (user.firstName || '') + ' ' + (user.lastName || '') : 'Student'} sent you a message`, description: msg.content ? msg.content.slice(0, 120) : '', userId: msg.userId, dossierId: null, caseRef, createdAt: msg.createdAt, group: new Date().toDateString() === new Date(msg.createdAt).toDateString() ? 'today' : 'earlier' });
-          }
-        } catch (e) { console.error('alerts new_message per-msg:', e.message); }
-      }
-    } catch (e) { console.error('alerts new_message block:', e.message); }
-
     // abandoned simplified: use createdAt only, get users minimally if needed
     try {
       // forgottenDays était déclaré dans un autre bloc try (hors portée) -> ReferenceError. Défaut aligné sur Settings (21 j).
       const forgottenDays = await getThreshold('forgottenAfterDays', 21);
-      const usersMinimal = await prisma.user.findMany({ where: { role: 'USER' }, select: { id: true, firstName: true, lastName: true, createdAt: true } });
+      const usersMinimal = await prisma.user.findMany({ where: { role: 'USER' }, select: { id: true, role: true, firstName: true, lastName: true, createdAt: true } });
       const userMap = {}; usersMinimal.forEach(u => userMap[u.id] = u);
       const dossiers = await prisma.dossier.findMany({ select: { id: true, title: true, status: true, userId: true, createdAt: true } });
       for (const d of dossiers) {
@@ -128,12 +88,52 @@ router.get('/', authMiddleware, requireStaff, requireSection('alerts'), async (r
       }
     } catch (e) { console.error('alerts abandoned block:', e.message); }
 
-    results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    return res.json({ success: true, data: results.slice(0, 100) });
+    return results;
   } catch (e) {
     console.error('alerts global error:', e.message);
-    return res.status(500).json({ success: false, message: e.message || 'Failed to compute alerts' });
+    throw e;
   }
+}
+
+const TYPE_SEVERITY = { new_message: 'blue', review: 'amber', document: 'blue', university: 'blue', acceptance: 'green', study_form: 'blue' };
+
+async function buildAlerts() {
+  const computed = await computeAlerts();
+  let stored = [];
+  try { stored = await staffAlerts.listStored(100); } catch (e) { console.error('alerts stored:', e.message); }
+  const read = await staffAlerts.readKeys().catch(() => new Set());
+  const now = new Date();
+  const events = stored.map(r => ({
+    id: `evt-${r.id}`, type: r.type, severity: TYPE_SEVERITY[r.type] || 'blue', title: r.title, description: r.description || '',
+    userId: r.userId, dossierId: null, createdAt: r.createdAt,
+    group: now.toDateString() === new Date(r.createdAt).toDateString() ? 'today' : 'earlier'
+  }));
+  const all = [...computed, ...events].map(a => ({ ...a, isRead: read.has(a.id) }));
+  all.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return all.slice(0, 150);
+}
+
+const guard = [authMiddleware, requireStaff, requireSection('alerts')];
+
+router.get('/', ...guard, async (req, res) => {
+  try { return res.json({ success: true, data: await buildAlerts() }); }
+  catch (e) { return res.status(500).json({ success: false, message: e.message || 'Failed to compute alerts' }); }
+});
+
+// Nombre d'alertes non lues (badge de la sidebar)
+router.get('/unread-count', ...guard, async (req, res) => {
+  try { const all = await buildAlerts(); return res.json({ success: true, data: all.filter(a => !a.isRead).length }); }
+  catch (e) { return res.status(500).json({ success: false, message: e.message || 'Failed' }); }
+});
+
+// Marquer des alertes comme lues : { ids: [...] } ou { all: true }
+router.post('/read', ...guard, async (req, res) => {
+  try {
+    let ids = Array.isArray(req.body && req.body.ids) ? req.body.ids : [];
+    if (req.body && req.body.all === true) ids = (await buildAlerts()).map(a => a.id);
+    await staffAlerts.markRead(ids.filter(x => typeof x === 'string' && x.length <= 100));
+    return res.json({ success: true });
+  } catch (e) { return res.status(500).json({ success: false, message: e.message || 'Failed' }); }
 });
 
 module.exports = router;

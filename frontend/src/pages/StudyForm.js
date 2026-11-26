@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../api/axiosInstance";
+import { isValidEmail, isValidTunisianMobile, sanitizePhoneInput } from "../utils/validators";
 import { gsap } from "gsap";
 
 const StudyForm = () => {
@@ -9,18 +10,39 @@ const StudyForm = () => {
   const titleRef = useRef(null);
   
   const [currentStep, setCurrentStep] = useState(1);
+  // Pré-remplissage : données de l'inscription (sessionStorage) ou du compte connecté
+  const prefill = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("prefillStudyForm") || "null");
+      if (saved) return saved;
+      const u = JSON.parse(localStorage.getItem("user") || "null");
+      if (u && u.email) {
+        return {
+          fullName: `${u.firstName || ""} ${u.lastName || ""}`.trim(),
+          phoneNumber: u.phoneNumber || "",
+          email: u.email,
+          city: u.address || "",
+          passportStatus: u.passport ? "Oui" : ""
+        };
+      }
+    } catch (_) { /* ignore */ }
+    return {};
+  })();
+
   const [formData, setFormData] = useState({
-    fullName: "",
-    phoneNumber: "",
-    email: "",
-    city: "",
-    passportStatus: "",
+    fullName: prefill.fullName || "",
+    phoneNumber: prefill.phoneNumber || "",
+    email: prefill.email || "",
+    city: prefill.city || "",
+    passportStatus: prefill.passportStatus || "",
     currentLevel: "",
     desiredLevel: "",
     studyLanguage: "",
     desiredSpecialty: "",
     age: "",
-    selectedPack: ""
+    selectedPack: "",
+    preferredCities: "",
+    targetUniversity: ""
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -132,7 +154,10 @@ const StudyForm = () => {
   }, [currentStep]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let value = e.target.value;
+    if (name === "phoneNumber") value = sanitizePhoneInput(value);   // chiffres, +, espace, - uniquement
+    if (name === "email") value = value.replace(/\s/g, "");
     setFormData((prev) => ({ ...prev, [name]: value }));
     
     // Clear error for this field when user starts typing
@@ -150,13 +175,13 @@ const StudyForm = () => {
 
     if (!formData.phoneNumber.trim()) {
       newErrors.phoneNumber = "Le numéro de téléphone est requis";
-    } else if (!/^\+?\d{10,15}$/.test(formData.phoneNumber.replace(/\s/g, ''))) {
-      newErrors.phoneNumber = "Format de numéro de téléphone invalide";
+    } else if (!isValidTunisianMobile(formData.phoneNumber)) {
+      newErrors.phoneNumber = "Mobile tunisien : 8 chiffres commençant par 2, 4, 5 ou 9 (+216 facultatif)";
     }
 
     if (!formData.email.trim()) {
       newErrors.email = "L'email est requis";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    } else if (!isValidEmail(formData.email)) {
       newErrors.email = "Format d'email invalide";
     }
 
@@ -241,10 +266,12 @@ const StudyForm = () => {
     try {
       const response = await axiosInstance.post("/study-forms/submit", {
         ...formData,
-        age: parseInt(formData.age)
+        age: parseInt(formData.age),
+        registrationToken: prefill.registrationToken || undefined
       });
 
       if (response.data.success) {
+        try { localStorage.removeItem("prefillStudyForm"); } catch (_) { /* ignore */ }
         setMessage("Votre demande a été soumise avec succès! Nous vous contacterons bientôt.");
         // Reset form
         setFormData({
@@ -258,7 +285,9 @@ const StudyForm = () => {
           studyLanguage: "",
           desiredSpecialty: "",
           age: "",
-          selectedPack: ""
+          selectedPack: "",
+          preferredCities: "",
+          targetUniversity: ""
         });
         
         // Redirect after 3 seconds
@@ -311,7 +340,9 @@ const StudyForm = () => {
             name="phoneNumber"
             value={formData.phoneNumber}
             onChange={handleChange}
-            placeholder="+33 6 12 34 56 78"
+            placeholder="98 123 456"
+            inputMode="numeric"
+            maxLength={18}
             className={`w-full px-4 py-3 bg-gray-800 border rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-green-500 outline-none ${
               errors.phoneNumber ? "border-red-500" : "border-gray-700"
             }`}
@@ -467,6 +498,32 @@ const StudyForm = () => {
             required
           />
           {errors.age && <p className="text-red-400 text-sm mt-1">{errors.age}</p>}
+        </div>
+
+        <div>
+          <label className="block text-gray-400 mb-1">Villes Préférées (facultatif)</label>
+          <input
+            type="text"
+            name="preferredCities"
+            value={formData.preferredCities}
+            onChange={handleChange}
+            placeholder="Ex: Milan, Bologne, Turin"
+            maxLength={255}
+            className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-green-500 outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-gray-400 mb-1">Université Visée (facultatif)</label>
+          <input
+            type="text"
+            name="targetUniversity"
+            value={formData.targetUniversity}
+            onChange={handleChange}
+            placeholder="Ex: Politecnico di Milano"
+            maxLength={255}
+            className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-green-500 outline-none"
+          />
         </div>
       </div>
     </div>

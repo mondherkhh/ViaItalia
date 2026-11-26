@@ -31,6 +31,12 @@ export const universityInfoService = {
     return response.data;
   },
 
+  // L'étudiant choisit son université parmi les candidatures proposées par l'équipe
+  chooseUniversity: async (id) => {
+    const response = await axiosInstance.post(`/university-info/${id}/choose`);
+    return response.data;
+  },
+
   // Delete university info
   deleteUniversityInfo: async (id) => {
     const response = await axiosInstance.delete(`/university-info/${id}`);

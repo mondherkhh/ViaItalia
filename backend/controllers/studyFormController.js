@@ -1,5 +1,7 @@
 const prisma = require("../config/prisma");
 const emailService = require("../services/emailService");
+const jwt = require("jsonwebtoken");
+const { isValidEmail, normalizeTunisianMobile, studyLanguageCode } = require("../utils/validators");
 
 // Submit Study in Italy Form
 const submitStudyForm = async (req, res) => {
@@ -15,7 +17,10 @@ const submitStudyForm = async (req, res) => {
       studyLanguage,
       desiredSpecialty,
       age,
-      selectedPack
+      selectedPack,
+      preferredCities,
+      targetUniversity,
+      registrationToken
     } = req.body;
 
     // Validate required fields
@@ -25,6 +30,25 @@ const submitStudyForm = async (req, res) => {
         success: false,
         message: "Tous les champs sont requis"
       });
+    }
+
+    // Validate email and phone (same rules as registration)
+    if (!isValidEmail(String(email).trim())) {
+      return res.status(400).json({ success: false, message: "Adresse email invalide" });
+    }
+    const phoneClean = normalizeTunisianMobile(phoneNumber);
+    if (!phoneClean) {
+      return res.status(400).json({
+        success: false,
+        message: "Numéro invalide : mobile tunisien de 8 chiffres commençant par 2, 4, 5 ou 9 (+216 facultatif)"
+      });
+    }
+
+    // Champs facultatifs : villes préférées / université visée
+    const citiesClean = String(preferredCities || "").trim();
+    const universityClean = String(targetUniversity || "").trim();
+    if (citiesClean.length > 255 || universityClean.length > 255) {
+      return res.status(400).json({ success: false, message: "Villes préférées / université visée : 255 caractères maximum" });
     }
 
     // Validate age
@@ -103,7 +127,7 @@ const submitStudyForm = async (req, res) => {
     const studyForm = await prisma.studyInItalyForm.create({
       data: {
         fullName,
-        phoneNumber,
+        phoneNumber: phoneClean,
         email,
         city,
         passportStatus,
@@ -112,9 +136,36 @@ const submitStudyForm = async (req, res) => {
         studyLanguage,
         desiredSpecialty,
         age: parseInt(age),
-        selectedPack
+        selectedPack,
+        preferredCities: citiesClean || null,
+        targetUniversity: universityClean || null
       }
     });
+
+    // Rattache automatiquement ces réponses au compte créé à l'inscription (jeton émis par /auth/register).
+    // Sans jeton valide, la demande est enregistrée comme simple prospect et aucun compte n'est modifié.
+    try {
+      if (registrationToken && process.env.JWT_SECRET) {
+        const payload = jwt.verify(String(registrationToken), process.env.JWT_SECRET + ':studyform');
+        if (payload && payload.purpose === 'studyform' && Number.isInteger(payload.userId)) {
+          await prisma.user.update({
+            where: { id: payload.userId },
+            data: {
+              completedEducation: currentLevel,
+              level: desiredLevel,
+              specialty: desiredSpecialty,
+              languages: studyLanguageCode(studyLanguage),
+              cities: citiesClean || null,
+              university: universityClean || null
+            }
+          });
+        }
+      }
+    } catch (linkError) {
+      console.error('Study form -> profil étudiant:', linkError.message);
+    }
+
+    require('../services/staffAlerts').createStaffAlert({ type: 'study_form', title: `${fullName} a rempli le formulaire d'inscription`, description: `${desiredSpecialty || ''} — ${city || ''} — ${phoneNumber || ''}` });
 
     // Send confirmation email
     try {

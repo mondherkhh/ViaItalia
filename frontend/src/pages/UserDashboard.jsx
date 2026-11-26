@@ -239,7 +239,7 @@ const UserDashboard = () => {
   const renderContent = () => {
     switch(activeMenu) {
       case 'dashboard':
-        return <DashboardSection />;
+        return <DashboardSection onNavigate={handleMenuClick} />;
       
       case 'rendezvous':
         return (

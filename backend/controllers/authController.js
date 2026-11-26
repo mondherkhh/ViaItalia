@@ -1,6 +1,12 @@
 const prisma = require('../config/prisma');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { isValidEmail, normalizeTunisianMobile, passwordProblems, cleanProfileFields } = require('../utils/validators');
+
+// Champs de profil étudiant exposés au dashboard (admin + étudiant)
+const PROFILE_KEYS = ['dob', 'birthPlace', 'nationality', 'gender', 'passportAuthority', 'passportIssued', 'passportExpires', 'completedEducation', 'level', 'specialty', 'languages', 'cities', 'university'];
+const profileSelect = Object.fromEntries(PROFILE_KEYS.map(k => [k, true]));
+const pickProfile = (user) => Object.fromEntries(PROFILE_KEYS.map(k => [k, user[k] === undefined ? null : user[k]]));
 
 function publicUser(user) {
   return {
@@ -17,7 +23,8 @@ function publicUser(user) {
     address: user.address,
     phoneNumber: user.phoneNumber,
     image: user.image,
-    createdAt: user.createdAt
+    createdAt: user.createdAt,
+    ...pickProfile(user)
   };
 }
 
@@ -26,8 +33,16 @@ function normaliseEmail(value) {
 }
 
 function validEmail(value) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  return isValidEmail(value);
 }
+
+// Retourne un message d'erreur (string) si le mot de passe est faible, sinon null
+function passwordError(pwd) {
+  const problems = passwordProblems(pwd);
+  return problems.length ? 'Mot de passe trop faible : il faut ' + problems.join(', ') + '.' : null;
+}
+
+const PHONE_ERROR = 'Numéro invalide : saisissez uniquement un mobile tunisien de 8 chiffres commençant par 2, 4, 5 ou 9 (+216 facultatif).';
 
 async function createUserDossier(user) {
   try {
@@ -62,9 +77,12 @@ const register = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Tous les champs obligatoires doivent être remplis.' });
     }
     if (!validEmail(email)) return res.status(400).json({ success: false, message: 'Adresse email invalide.' });
-    if (password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Le mot de passe doit contenir au moins 6 caractères.' });
-    }
+    const pwdErr = passwordError(password);
+    if (pwdErr) return res.status(400).json({ success: false, message: pwdErr });
+    const phoneClean = normalizeTunisianMobile(phoneNumber);
+    if (!phoneClean) return res.status(400).json({ success: false, message: PHONE_ERROR });
+    const profile = cleanProfileFields(req.body);
+    if (profile.error) return res.status(400).json({ success: false, message: profile.error });
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) return res.status(409).json({ success: false, message: 'Un utilisateur avec cette adresse email existe déjà.' });
@@ -83,7 +101,7 @@ const register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
-      data: { firstName, lastName, email, password: hashedPassword, passport, address, phoneNumber, image, role: 'USER', isApproved: false }
+      data: { firstName, lastName, email, password: hashedPassword, passport, address, phoneNumber: phoneClean, image, role: 'USER', isApproved: false, ...profile.data }
     });
 
     await createUserDossier(user);
@@ -98,7 +116,10 @@ const register = async (req, res) => {
       success: true,
       message: 'Compte créé. Remplissez le formulaire puis attendez la validation de l’administrateur.',
       user: publicUser(user),
-      userId: user.id
+      userId: user.id,
+      // Jeton à usage unique-métier : sert UNIQUEMENT à rattacher le formulaire « Study in Italy » à ce compte.
+      // Clé distincte du JWT de connexion : il ne donne accès à aucune route de l'API.
+      studyFormToken: process.env.JWT_SECRET ? jwt.sign({ userId: user.id, purpose: 'studyform' }, process.env.JWT_SECRET + ':studyform', { expiresIn: '3h' }) : undefined
     });
   } catch (error) {
     console.error('Register error:', error);
@@ -139,14 +160,107 @@ const login = async (req, res) => {
 };
 
 // GET /api/auth/users
+// Étape du parcours : logique partagée avec le dashboard étudiant (services/journeyStage.js)
+const { computeJourneyStage } = require('../services/journeyStage');
+
+// Étapes atteintes (cumulatif) : un étudiant en Visa a aussi atteint Onboarded, Documents, Applications...
+function computeReachedStages({ isApproved, docCount, universityInfos, stage }) {
+  const infos = universityInfos || [];
+  const reached = [];
+  if (!isApproved) reached.push('Invited');
+  if (isApproved) reached.push('Onboarded');
+  if (isApproved && docCount > 0) reached.push('Documents');
+  if (infos.length > 0) reached.push('Applications');
+  if (infos.some(i => i.status === 'ACCEPTED')) reached.push('Acceptance');
+  if (infos.some(i => i.isFinalChoice) || stage === 'Choice locked' || stage === 'Visa') reached.push('Choice locked');
+  if (stage === 'Visa') reached.push('Visa');
+  return reached;
+}
+
 const getAllUsers = async (req, res) => {
   try {
     const users = await prisma.user.findMany({
       where: { role: "USER" },
-      select: { id: true, firstName: true, lastName: true, email: true, role: true, isApproved: true, officeId: true, createdAt: true },
+      select: {
+        id: true, firstName: true, lastName: true, email: true, role: true, isApproved: true, officeId: true, createdAt: true, phoneNumber: true, passport: true, address: true, ...profileSelect,
+        dossiers: { orderBy: { createdAt: 'desc' }, take: 1, select: { id: true, createdAt: true, status: true, inscriptionStatus: true, visaStatus: true } },
+        universityInfos: { select: { status: true, isFinalChoice: true, specialty: true, level: true, language: true, createdAt: true } }
+      },
       orderBy: { createdAt: 'desc' }
     });
-    return res.status(200).json({ success: true, data: users, count: users.length });
+
+    // Nombre de documents soumis par dossier
+    const dossierIds = users.map(u => u.dossiers[0] && u.dossiers[0].id).filter(Boolean);
+    const counts = dossierIds.length
+      ? await prisma.document.groupBy({ by: ['dossierId'], where: { dossierId: { in: dossierIds }, uploaderRole: 'USER' }, _count: { _all: true } })
+      : [];
+    const countByDossier = Object.fromEntries(counts.map(c => [c.dossierId, c._count._all]));
+    let folderProgressBy = {};
+    try { folderProgressBy = await require('../services/folderProgress').getFolderProgressByDossiers(dossierIds); } catch (e) { console.error('folder progress:', e.message); }
+    // Dernière activité réelle de chaque étudiant (message, document, paiement, candidature, tâche, dossier)
+    const userIds = users.map(u => u.id);
+    const lastBy = { msg: {}, pay: {}, task: {}, doc: {} };
+    try {
+      if (userIds.length) {
+        const [m, pa, t, dc] = await Promise.all([
+          prisma.message.groupBy({ by: ['userId'], where: { userId: { in: userIds }, sender: 'USER' }, _max: { createdAt: true } }),
+          prisma.payment.groupBy({ by: ['userId'], where: { userId: { in: userIds } }, _max: { createdAt: true } }),
+          prisma.studentTask.groupBy({ by: ['userId'], where: { userId: { in: userIds } }, _max: { createdAt: true } }),
+          dossierIds.length ? prisma.document.groupBy({ by: ['dossierId'], where: { dossierId: { in: dossierIds }, uploaderRole: 'USER' }, _max: { createdAt: true } }) : Promise.resolve([])
+        ]);
+        m.forEach(r => { lastBy.msg[r.userId] = r._max.createdAt; });
+        pa.forEach(r => { lastBy.pay[r.userId] = r._max.createdAt; });
+        t.forEach(r => { lastBy.task[r.userId] = r._max.createdAt; });
+        dc.forEach(r => { lastBy.doc[r.dossierId] = r._max.createdAt; });
+      }
+    } catch (e) { console.error('last activity:', e.message); }
+    // Réglages de l'agence (Settings > Workflow defaults)
+    let forgottenAfterDays = 21, visaAtChoiceLock = true;
+    try {
+      const rows = await prisma.agencySetting.findMany({ where: { settingKey: { in: ['forgottenAfterDays', 'visaStartsAtChoiceLock'] } } });
+      for (const r of rows) {
+        if (r.settingKey === 'forgottenAfterDays' && [7, 14, 21, 30].includes(parseInt(r.settingValue, 10))) forgottenAfterDays = parseInt(r.settingValue, 10);
+        if (r.settingKey === 'visaStartsAtChoiceLock') visaAtChoiceLock = String(r.settingValue).toLowerCase() !== 'false';
+      }
+    } catch (e) { console.error('settings read:', e.message); }
+    let visaSet = new Set();
+    try { visaSet = await require('../services/visaTracking').dossierIdsWithTracking(dossierIds); } catch (e) { console.error('visa stage:', e.message); }
+
+    const data = users.map(({ dossiers, universityInfos, ...u }) => {
+      const dossier = dossiers[0] || null;
+      const docCount = dossier ? (countByDossier[dossier.id] || 0) : 0;
+      const stage = computeJourneyStage({ isApproved: u.isApproved === true, dossier, docCount, universityInfos, visaStarted: !!(dossier && visaSet.has(dossier.id)), visaAtChoiceLock });
+      const reached = computeReachedStages({ isApproved: u.isApproved === true, docCount, universityInfos, stage });
+      const final = universityInfos.find(i => i.isFinalChoice) || universityInfos[0] || null;
+      // « Oublié » = l'ÉTUDIANT ne donne plus de nouvelles : on ne compte que ses propres actions
+      // (compte, dossier, messages envoyés, documents déposés). Les actions de l'agence (paiements saisis,
+      // tâches, candidatures ajoutées) apparaissent dans le détail mais ne comptent pas.
+      const studentSources = [
+        ['compte', u.createdAt], ['dossier', dossier && dossier.createdAt],
+        ['message', lastBy.msg[u.id]], ['document', dossier && lastBy.doc[dossier.id]]
+      ];
+      const agencySources = [
+        ['paiement', lastBy.pay[u.id]], ['tâche', lastBy.task[u.id]], ...universityInfos.map(i => ['candidature', i.createdAt])
+      ];
+      const toMs = (arr) => arr.filter(x => x[1]).map(x => [x[0], new Date(x[1]).getTime()]);
+      const sources = toMs(studentSources);
+      const allSources = [...sources, ...toMs(agencySources)];
+      const best = sources.length ? sources.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
+      // Détail par source (en jours) pour comprendre le calcul — visible dans le tableau de bord
+      const activity = {};
+      for (const [name, t] of allSources) {
+        const d = Math.max(0, Math.floor((Date.now() - t) / 864e5));
+        if (activity[name] === undefined || d < activity[name]) activity[name] = d;
+      }
+      const lastActivityAt = best ? new Date(best[1]).toISOString() : null;
+      const lastActivitySource = best ? best[0] : null;
+      const idleDays = lastActivityAt ? Math.max(0, Math.floor((Date.now() - new Date(lastActivityAt).getTime()) / 864e5)) : 0;
+      // « Oublié » = inactif depuis plus de N jours (réglage Settings) et compte approuvé
+      const isForgotten = u.isApproved === true && idleDays > forgottenAfterDays;
+      const folderProgress = (dossier && folderProgressBy[dossier.id]) ? { done: folderProgressBy[dossier.id].done, total: folderProgressBy[dossier.id].total } : { done: 0, total: 5 };
+      return { ...u, dossier, stage, reached, docCount, folderProgress, universityInfo: final, lastActivityAt, lastActivitySource, activity, idleDays, isForgotten };
+    });
+    return res.status(200).json({ success: true, data, count: data.length });
   } catch (error) {
     console.error('Get users error:', error);
     return res.status(500).json({ success: false, message: 'Erreur lors de la récupération des utilisateurs.' });
@@ -208,11 +322,14 @@ const createUser = async (req, res) => {
 
     if (!firstName || !lastName || !email || !password || !passport || !address || !phoneNumber) return res.status(400).json({ success: false, message: 'Tous les champs obligatoires doivent être remplis.' });
     if (!validEmail(email)) return res.status(400).json({ success: false, message: 'Adresse email invalide.' });
-    if (password.length < 6) return res.status(400).json({ success: false, message: 'Le mot de passe doit contenir au moins 6 caractères.' });
+    const pwdErr = passwordError(password);
+    if (pwdErr) return res.status(400).json({ success: false, message: pwdErr });
+    const phoneClean = normalizeTunisianMobile(phoneNumber);
+    if (!phoneClean) return res.status(400).json({ success: false, message: PHONE_ERROR });
     if (await prisma.user.findUnique({ where: { email } })) return res.status(409).json({ success: false, message: 'Un utilisateur avec cette adresse email existe déjà.' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await prisma.user.create({ data: { firstName, lastName, email, password: hashedPassword, passport, address, phoneNumber, image, role, isApproved: role === 'ADMIN' } });
+    const user = await prisma.user.create({ data: { firstName, lastName, email, password: hashedPassword, passport, address, phoneNumber: phoneClean, image, role, isApproved: role === 'ADMIN' } });
     await createUserDossier(user);
     return res.status(201).json({ success: true, message: 'Utilisateur créé avec succès.', user: publicUser(user), userId: user.id });
   } catch (error) {
@@ -253,6 +370,11 @@ const updateUser = async (req, res) => {
       if (!validEmail(email)) return res.status(400).json({ success: false, message: 'Adresse email invalide.' });
       if (await prisma.user.findUnique({ where: { email } })) return res.status(409).json({ success: false, message: 'Email déjà utilisé.' });
     }
+    let phoneClean;
+    if (req.body?.phoneNumber !== undefined) {
+      phoneClean = normalizeTunisianMobile(req.body.phoneNumber);
+      if (!phoneClean) return res.status(400).json({ success: false, message: PHONE_ERROR });
+    }
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: {
@@ -261,7 +383,7 @@ const updateUser = async (req, res) => {
         ...(email !== undefined && { email }),
         ...(req.body?.passport !== undefined && { passport: String(req.body.passport).trim() }),
         ...(req.body?.address !== undefined && { address: String(req.body.address).trim() }),
-        ...(req.body?.phoneNumber !== undefined && { phoneNumber: String(req.body.phoneNumber).trim() }),
+        ...(phoneClean !== undefined && { phoneNumber: phoneClean }),
         ...(req.body?.image !== undefined && { image: req.body.image || null })
       }
     });
@@ -280,7 +402,8 @@ const changePassword = async (req, res) => {
     const newPassword = String(req.body?.newPassword || '');
     if (!userId) return res.status(401).json({ success: false, message: 'Non authentifié.' });
     if (!currentPassword || !newPassword) return res.status(400).json({ success: false, message: 'Les deux mots de passe sont obligatoires.' });
-    if (newPassword.length < 6) return res.status(400).json({ success: false, message: 'Le nouveau mot de passe doit contenir au moins 6 caractères.' });
+    const pwdErr = passwordError(newPassword);
+    if (pwdErr) return res.status(400).json({ success: false, message: pwdErr });
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé.' });
     if (!await bcrypt.compare(currentPassword, user.password)) return res.status(400).json({ success: false, message: 'Le mot de passe actuel est incorrect.' });

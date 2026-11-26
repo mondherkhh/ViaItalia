@@ -29,6 +29,8 @@ const OpenBtn = styled.a` font-size: .75rem; font-weight: 600; color: ${C.green}
 export default function DossierList({ users = [], onOpen }) {
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("All stages");
+  const [levelFilter, setLevelFilter] = useState("All levels");
+  const [langFilter, setLangFilter] = useState("All languages");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 6;
   const [loading, setLoading] = useState(false);
@@ -45,26 +47,34 @@ export default function DossierList({ users = [], onOpen }) {
       .filter(u => u && (u.role === "USER" || u.role === undefined || !u.role || u.role === "user"))
       .map(u => {
         const approved = u.isApproved === true || u.isApproved === "true" || u.status === "APPROVED";
-        const stage = (u.dossier && (u.dossier.status || u.dossier.stage))
-          ? (u.dossier.status === "VALIDATED" ? "Choice locked" : u.dossier.status === "PENDING" ? "Invited" : u.dossier.stage === "EN_COURS" ? "Onboarded" : "Invited")
-          : (approved ? "Onboarded" : "Invited");
+        // L'étape est calculée par le backend (/auth/users) ; repli local si absente
+        const stage = stages.includes(u.stage) && u.stage !== "All stages"
+          ? u.stage
+          : ((u.dossier && u.dossier.status === "VALIDATED") ? "Choice locked" : (approved ? "Onboarded" : "Invited"));
         return { ...u, stage, approved };
       });
   }, [safeData]);
 
-  const filtered = studentRows.filter(r => {
-    const s = r.stage || "Invited";
-    const matchStage = stageFilter === "All stages" || stageFilter === s;
+  // Compteurs (KPI + pastilles) : calculés sur tous les étudiants (recherche incluse), indépendamment de l'étape sélectionnée
+  const searched = studentRows.filter(r => {
     const matchSearch = !search || (r.firstName && r.firstName.toLowerCase().includes(search.toLowerCase())) || (r.lastName && r.lastName.toLowerCase().includes(search.toLowerCase())) || (r.email && r.email.toLowerCase().includes(search.toLowerCase())) || (String(r.id).includes(search));
-    return matchStage && matchSearch;
+    return matchSearch;
   });
+  // Pastilles = étape ACTUELLE uniquement : un étudiant n'est compté que dans UNE seule étape
+  // (quand il passe d'Applications à Visa, il quitte Applications et n'apparaît que dans Visa).
+  const isInStage = (r, stage) => (r.stage || "Invited") === stage;
+  const matchLevel = (r) => levelFilter === "All levels" || String((r.universityInfo && r.universityInfo.level) || "").toLowerCase().includes(levelFilter.toLowerCase());
+  const matchLang = (r) => langFilter === "All languages" || String((r.universityInfo && r.universityInfo.language) || "").toLowerCase().includes(langFilter.toLowerCase());
+  const countFor = (stage) => stage === "All stages" ? searched.filter(r => matchLevel(r) && matchLang(r)).length : searched.filter(r => isInStage(r, stage) && matchLevel(r) && matchLang(r)).length;
+  // Tableau : recherche + étape sélectionnée
+  const filtered = searched.filter(r => (stageFilter === "All stages" || isInStage(r, stageFilter)) && matchLevel(r) && matchLang(r));
 
   const stats = [
-    { label: "TOTAL STUDENTS", value: filtered.length, dot: C.green, cap: "all statuses" },
-    { label: "ACTIVE CASES", value: filtered.filter(r => r.approved && r.stage !== "Invited" && r.stage !== "Choice locked" && r.stage !== "Visa").length, dot: C.green, cap: "from onboarding to departure" },
-    { label: "DOCS INCOMPLETE", value: filtered.filter(r => r.stage === "Onboarded").length, dot: C.orange, cap: "at least one bundle unfinished" },
-    { label: "IN VISA STAGE", value: filtered.filter(r => r.stage === "Visa").length, dot: C.green, cap: "consulate step in progress" },
-    { label: "NEW LEADS", value: filtered.filter(r => r.stage === "Invited" || !r.approved).length, dot: C.gray, cap: "invited, not yet onboarded" },
+    { label: "TOTAL STUDENTS", value: searched.length, dot: C.green, cap: "all statuses" },
+    { label: "ACTIVE CASES", value: searched.filter(r => r.approved).length, dot: C.green, cap: "from onboarding to departure" },
+    { label: "DOCS INCOMPLETE", value: searched.filter(r => r.approved && r.stage === "Onboarded").length, dot: C.orange, cap: "onboarded, no document yet" },
+    { label: "IN VISA STAGE", value: searched.filter(r => r.stage === "Visa").length, dot: C.green, cap: "consulate step in progress" },
+    { label: "NEW LEADS", value: searched.filter(r => r.stage === "Invited" || !r.approved).length, dot: C.gray, cap: "invited, not yet onboarded" },
   ];
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -99,11 +109,11 @@ export default function DossierList({ users = [], onOpen }) {
       <FilterRow>
         <SearchBox><FiSearch size={14} style={{ position: "absolute", left: ".7rem", top: "50%", transform: "translateY(-50%)", color: C.muted }} /><SearchInput placeholder="Name, email, phone or case ref..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} /></SearchBox>
         <Select value={stageFilter} onChange={e => { setStageFilter(e.target.value); setPage(1); }}><option>All stages</option><option>Invited</option><option>Onboarded</option><option>Documents</option><option>Applications</option><option>Acceptance</option><option>Choice locked</option><option>Visa</option></Select>
-        <Select><option>All levels</option><option>Bachelor</option><option>Master</option></Select>
-        <Select><option>All languages</option><option>ENG</option><option>ITA</option></Select>
-        <ResetBtn onClick={() => { setSearch(""); setStageFilter("All stages"); setPage(1); }}>Reset</ResetBtn>
+        <Select value={levelFilter} onChange={e => { setLevelFilter(e.target.value); setPage(1); }}><option>All levels</option><option>Bachelor</option><option>Master</option></Select>
+        <Select value={langFilter} onChange={e => { setLangFilter(e.target.value); setPage(1); }}><option>All languages</option><option>ENG</option><option>ITA</option></Select>
+        <ResetBtn onClick={() => { setSearch(""); setStageFilter("All stages"); setLevelFilter("All levels"); setLangFilter("All languages"); setPage(1); }}>Reset</ResetBtn>
       </FilterRow>
-      <Chips>{stages.map(s => (<Chip key={s} $a={stageFilter === s} onClick={() => { setStageFilter(s); setPage(1); }}>{s} {filtered.filter(r => r.stage === s || (s === "All stages" && true)).length}</Chip>))}</Chips>
+      <Chips>{stages.map(s => (<Chip key={s} $a={stageFilter === s} onClick={() => { setStageFilter(s); setPage(1); }}>{s} {countFor(s)}</Chip>))}</Chips>
       <TableWrap>
         <TH><span style={{ width: 160 }}>STUDENT</span><span style={{ width: 100 }}>JOURNEY STAGE</span><span style={{ width: 100 }}>DOCUMENTS</span><span style={{ width: 90 }}>TARGET</span><span style={{ width: 70 }}>LANG</span><span style={{ width: 90 }}>PHONE</span><span style={{ flex: 1 }}>NOTES</span><span style={{ width: 60 }} /></TH>
         {pageOf.map(r => (
@@ -115,9 +125,9 @@ export default function DossierList({ users = [], onOpen }) {
               </div>
             </Cell>
             <Cell style={{ width: 100 }}><Badge style={{ background: r.stage === "Choice locked" ? "var(--adm-accent-soft)" : r.stage === "Invited" ? "var(--adm-hover)" : r.stage === "Onboarded" ? "var(--adm-chip-amber-bg)" : "var(--adm-hover)", color: r.stage === "Choice locked" ? C.green : r.stage === "Invited" ? C.muted : r.stage === "Onboarded" ? C.orange : C.muted }}>{r.stage || "Invited"}</Badge></Cell>
-            <Cell style={{ width: 100 }}><div style={{ width: 60, height: 8, background: "#D12B3A", borderRadius: 999, position: "relative", overflow: "hidden" }}><div style={{ width: "60%", height: "100%", background: C.green, borderRadius: 999 }} /></div><div style={{ fontSize: ".65rem", color: C.muted }}>{(r.documentsCount || 2)} of 4 folders</div></Cell>
-            <Cell style={{ width: 90 }}><span style={{ fontWeight: 600 }}>{(r.universityInfo && r.universityInfo.specialty) || "Bachelor"}</span></Cell>
-            <Cell style={{ width: 70 }}><span style={{ fontSize: ".7rem", fontFamily: "monospace", color: C.muted, background: "var(--adm-hover)", padding: ".15rem .4rem", borderRadius: 999 }}>{(r.studyLanguages && r.studyLanguages[0]) || "ENG"}</span></Cell>
+            <Cell style={{ width: 100 }}>{(() => { const fp = r.folderProgress || { done: 0, total: 5 }; const pct = fp.total ? Math.round(fp.done * 100 / fp.total) : 0; return (<><div style={{ width: 60, height: 8, background: fp.done === 0 ? "var(--adm-hover)" : "#D12B3A", borderRadius: 999, position: "relative", overflow: "hidden" }}><div style={{ width: pct + "%", height: "100%", background: C.green, borderRadius: 999 }} /></div><div style={{ fontSize: ".65rem", color: C.muted }}>{fp.done} of {fp.total} folders</div></>); })()}</Cell>
+            <Cell style={{ width: 90 }}><span style={{ fontWeight: 600 }}>{(r.universityInfo && r.universityInfo.specialty) || "—"}</span></Cell>
+            <Cell style={{ width: 70 }}><span style={{ fontSize: ".7rem", fontFamily: "monospace", color: C.muted, background: "var(--adm-hover)", padding: ".15rem .4rem", borderRadius: 999 }}>{(r.universityInfo && r.universityInfo.language) || "—"}</span></Cell>
             <Cell style={{ width: 90 }}><span style={{ fontFamily: "monospace", fontSize: ".82rem" }}>{r.phoneNumber || "—"}</span></Cell>
             <Cell style={{ flex: 1 }}><button style={{ fontSize: ".75rem", border: "1px solid var(--adm-border)", borderRadius: 999, padding: ".2rem .5rem", background: "var(--adm-panel)", cursor: "pointer", color: C.muted }}>Notes ▾</button></Cell>
             <Cell style={{ width: 60 }}><OpenBtn href="#" onClick={e => { e.preventDefault(); onOpen && onOpen(r.id); }}>Open</OpenBtn></Cell>

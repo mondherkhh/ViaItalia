@@ -1,16 +1,43 @@
 const express = require('express');
 const router = express.Router();
+const { PrismaClient } = require('@prisma/client');
 const authMiddleware = require('../middlewares/authMiddleware');
 const { requireStaff } = require('../middlewares/roleMiddleware');
 const folderAccessService = require('../services/folderAccess');
 const notificationsService = require('../services/notifications');
-const controller = require('../controllers/folderController');
+
+const prisma = new PrismaClient();
+
+// Convertit :id en vrai user.id (accepte un userId OU un id de dossier)
+async function resolveUserId(rawId) {
+  const id = parseInt(rawId, 10);
+  if (!id) return null;
+
+  // 1) c'est déjà un user.id ?
+  const user = await prisma.user.findUnique({ where: { id } });
+  if (user) return user.id;
+
+  // 2) sinon c'est peut-être l'id du dossier (adapte le nom du model / champ)
+  try {
+    if (prisma.dossier) {
+      const dossier = await prisma.dossier.findUnique({ where: { id } });
+      if (dossier?.userId) return dossier.userId;
+    }
+  } catch (e) {
+    console.error('resolveUserId dossier lookup error:', e.message);
+  }
+
+  return null;
+}
 
 // --- Admin endpoints (requireStaff) ---
 router.get('/students/:id/folder-access', authMiddleware, requireStaff, async (req, res) => {
   try {
-    const { id } = req.params;
-    const userId = parseInt(id);
+    const userId = await resolveUserId(req.params.id);
+    if (!userId) {
+      return res.status(404).json({ success: false, message: 'Étudiant introuvable' });
+    }
+
     const folders = await folderAccessService.getAllForStudent(userId);
     res.json({ success: true, data: folders });
   } catch (err) {
@@ -21,7 +48,6 @@ router.get('/students/:id/folder-access', authMiddleware, requireStaff, async (r
 
 router.put('/students/:id/folder-access/:folder', authMiddleware, requireStaff, async (req, res) => {
   try {
-    const { id } = req.params;
     const { folder } = req.params;
     const allowed = !!req.body.allowed;
 
@@ -29,13 +55,17 @@ router.put('/students/:id/folder-access/:folder', authMiddleware, requireStaff, 
       return res.status(400).json({ success: false, message: 'Dossier invalide' });
     }
 
-    const userId = parseInt(id);
+    const userId = await resolveUserId(req.params.id);
+    if (!userId) {
+      return res.status(404).json({ success: false, message: 'Étudiant introuvable' });
+    }
+
     const prev = await folderAccessService.getAccess(userId, folder);
     const prevAllowed = prev ? !!prev.allowed : false;
 
     await folderAccessService.setAccess(userId, folder, allowed, req.user?.userId || null);
 
-    // Notification ONLY on real change: locked -> allowed
+    // Notification uniquement sur un vrai changement : locked -> allowed
     if (!prevAllowed && allowed) {
       try {
         await notificationsService.createNotification({
@@ -43,7 +73,7 @@ router.put('/students/:id/folder-access/:folder', authMiddleware, requireStaff, 
           type: 'folder_access',
           title: 'Accès aux documents',
           message: `Votre conseiller vous a autorisé à ajouter vos documents dans le dossier « ${folder} »`,
-          link: '/user-dashboard'
+          link: '/user-dashboard',
         });
       } catch (notifErr) {
         console.error('Notification folder_access error (non-blocking):', notifErr.message);

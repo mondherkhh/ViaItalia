@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useAuth } from '../../../../../context/AuthContext';
 import { useDossier } from '../../../hooks/useDossier';
+import dashboardService from '../../../../../api/dashboardService';
 import {
   FiFileText, FiEdit3, FiCheckCircle, FiCreditCard, FiSearch, FiGrid, FiList,
   FiUpload, FiDownload, FiTrash2, FiMoreVertical, FiLock,
 } from 'react-icons/fi';
-import {
+import { submitMyDocuments,
   getStudentDocuments, uploadStudentDocument, downloadStudentDocument, deleteStudentDocument,
 } from '../../../../../api/documentService';
 
@@ -68,7 +69,21 @@ const DossierSection = () => {
   const { user } = useAuth();
   const { dossier, isLoading } = useDossier(user?.id);
 
+  // Étape réelle du parcours + suivi du visa (même source que le dashboard étudiant et l'admin)
+  const [journey, setJourney] = useState(null); // { stage, visa }
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const p = await dashboardService.getDashboardData();
+        if (active && p) setJourney({ stage: p.pipelineStage || null, visa: p.visa || null });
+      } catch (_) { /* on retombe sur les statuts du dossier */ }
+    })();
+    return () => { active = false; };
+  }, []);
+
   const [docs, setDocs] = useState([]);
+  const drafts = docs.filter((d) => !d.fromAgency && d.submitted === false); // fichiers ajoutés, pas encore envoyés à l'agence
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [docError, setDocError] = useState(null);
   const [notice, setNotice] = useState(null); // { type: 'ok'|'err', text }
@@ -165,7 +180,7 @@ const DossierSection = () => {
     let ok = 0;
     for (const file of files) {
       const ext = file.name.split('.').pop().toLowerCase();
-      if (!['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'].includes(ext)) { flash('err', `Format non accepté : ${file.name}`); continue; }
+      if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) { flash('err', `Format non accepté (PDF, JPG ou PNG) : ${file.name}`); continue; }
       if (file.size > 10 * 1024 * 1024) { flash('err', `Fichier trop volumineux (10 Mo max) : ${file.name}`); continue; }
       const form = new FormData();
       form.append('file', file);
@@ -174,15 +189,26 @@ const DossierSection = () => {
       catch (err) { flash('err', err?.response?.data?.message || `Échec de l'envoi : ${file.name}`); }
     }
     setUploading(false);
-    if (ok) { flash('ok', ok > 1 ? `${ok} documents envoyés` : 'Document envoyé'); fetchDocs(); }
+    if (ok) { flash('ok', ok > 1 ? `${ok} fichiers ajoutés — cliquez sur « Envoyer » pour les transmettre à votre conseiller` : 'Fichier ajouté — cliquez sur « Envoyer » pour le transmettre à votre conseiller'); fetchDocs(); }
   };
 
+  // Menu « Upload » d'un dossier : ouvre l'explorateur de fichiers du PC
   const pickFiles = (folder) => {
-    const target = folder || selectedFolder;
-    if (!target) { flash('err', "Sélectionnez d'abord un dossier"); return; }
-    if (!allowed.includes(target)) { flash('err', `Le dossier « ${target} » est verrouillé par votre conseiller`); return; }
-    uploadFolderRef.current = target;
+    if (!folder || !allowed.includes(folder)) { flash('err', `Le dossier « ${folder || ''} » est verrouillé par votre conseiller`); return; }
+    uploadFolderRef.current = folder;
     fileRef.current && fileRef.current.click();
+  };
+
+  // Bouton « Envoyer » : transmet à l'admin les fichiers déjà ajoutés (pas d'explorateur de fichiers)
+  const sendAll = async () => {
+    if (!drafts.length) { flash('err', "Aucun document à envoyer. Ajoutez d'abord des fichiers avec « Upload » (menu ⋮ d'un dossier ouvert)."); return; }
+    setUploading(true);
+    try {
+      const r = await submitMyDocuments();
+      flash('ok', r?.message || `${drafts.length} document(s) envoyé(s) à votre conseiller`);
+      await fetchDocs();
+    } catch (err) { flash('err', err?.response?.data?.message || "Échec de l'envoi"); }
+    setUploading(false);
   };
 
   const download = async (doc) => {
@@ -197,14 +223,6 @@ const DossierSection = () => {
     } catch (e) { flash('err', 'Téléchargement échoué'); }
   };
 
-  const downloadFolder = async (name) => {
-    const list = docs.filter((d) => folderOf(d) === name);
-    if (!list.length) { flash('err', 'Aucun fichier à télécharger'); return; }
-    for (const d of list) { // eslint-disable-next-line no-await-in-loop
-      await download(d);
-    }
-  };
-
   const remove = async (doc) => {
     if (!window.confirm('Supprimer ce document ?')) return;
     try { await deleteStudentDocument(doc.id); fetchDocs(); flash('ok', 'Document supprimé'); }
@@ -212,7 +230,18 @@ const DossierSection = () => {
   };
 
   /* ── progression globale (4 étapes) ── */
-  const done = (k) => dossier && dossier[k] === 'VALIDE';
+  // Une étape est terminée si le dossier la marque VALIDE OU si le parcours réel est déjà plus loin
+  // (ex. candidatures déposées => Documents terminé ; visa accepté => toutes les étapes sont terminées).
+  const STAGE_ORDER = ['Invited', 'Onboarded', 'Documents', 'Applications', 'Acceptance', 'Choice locked', 'Visa'];
+  const stageIdx = journey && journey.stage ? STAGE_ORDER.indexOf(journey.stage) : -1;
+  const visaAccepted = !!dossier && ((journey && journey.visa && journey.visa.step === 'ACCEPTED') || dossier.visaStatus === 'VALIDE');
+  const reachedByJourney = {
+    traductionStatus: stageIdx >= 3,   // candidatures commencées
+    inscriptionStatus: stageIdx >= 4,  // au moins une acceptation
+    acceptationStatus: stageIdx >= 5,  // choix final verrouillé
+    visaStatus: false
+  };
+  const done = (k) => !!dossier && (visaAccepted || dossier[k] === 'VALIDE' || !!reachedByJourney[k]);
   const progress = dossier ? Math.round((STEPS_CONFIG.filter((s) => done(s.statusKey)).length / 4) * 100) : 0;
   const nextStep = !dossier ? null
     : !done('traductionStatus') ? 'Traduction des documents'
@@ -235,7 +264,7 @@ const DossierSection = () => {
     <div className="dos-root">
       <style>{CSS}</style>
       <input
-        ref={fileRef} type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" style={{ display: 'none' }}
+        ref={fileRef} type="file" multiple accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }}
         onChange={(e) => { const f = Array.from(e.target.files || []); if (f.length) doUpload(f, uploadFolderRef.current); e.target.value = ''; }}
       />
 
@@ -252,15 +281,16 @@ const DossierSection = () => {
               <button aria-pressed={viewGrid} onClick={() => setViewGrid(true)} aria-label="Grille"><FiGrid size={16} /></button>
               <button aria-pressed={!viewGrid} onClick={() => setViewGrid(false)} aria-label="Liste"><FiList size={16} /></button>
             </div>
-            <button className="doc-btn doc-upload-btn" onClick={() => pickFiles()} disabled={uploading}>
-              <FiUpload size={14} /> {uploading ? 'Envoi...' : 'Envoyer'}
+            <button className="doc-btn doc-upload-btn" onClick={sendAll} disabled={uploading}>
+              <FiUpload size={14} /> {uploading ? 'Envoi...' : drafts.length ? `Envoyer (${drafts.length})` : 'Envoyer'}
             </button>
           </div>
         </div>
 
         {notice && <div className={`dos-notice ${notice.type === 'ok' ? 'ok' : 'err'}`}>{notice.text}</div>}
 
-        {neededFolders.length > 0 && (
+
+        {!visaAccepted && neededFolders.length > 0 && (
           <div className="dos-warn">
             <span className="dos-dot" />
             <div>
@@ -287,11 +317,9 @@ const DossierSection = () => {
                   </button>
                   {openFolderMenu === f.name && (
                     <div className="doc-menu" role="menu">
-                      <button type="button" disabled={f.count === 0} onClick={() => { setOpenFolderMenu(null); downloadFolder(f.name); }}>
-                        <FiDownload size={14} /> Télécharger
-                      </button>
-                      <button type="button" disabled={!f.canUpload} onClick={() => { setOpenFolderMenu(null); pickFiles(f.name); }}>
-                        <FiUpload size={14} /> Envoyer des fichiers
+                      <button type="button" disabled={!f.canUpload} title={f.canUpload ? 'Choisir des fichiers sur votre ordinateur' : 'Dossier verrouillé par votre conseiller'}
+                        onClick={() => { setOpenFolderMenu(null); pickFiles(f.name); }}>
+                        <FiUpload size={14} /> Upload
                       </button>
                     </div>
                   )}
@@ -339,7 +367,7 @@ const DossierSection = () => {
           ) : filtered.length === 0 ? (
             <div className="dos-empty">
               <div style={{ fontWeight: 600, marginBottom: 10 }}>Aucun document pour le moment</div>
-              <button className="doc-btn doc-upload-btn" onClick={() => pickFiles()}><FiUpload size={14} /> Envoyer</button>
+              <button className="doc-btn doc-upload-btn" onClick={() => (allowed.length ? pickFiles(selectedFolder && allowed.includes(selectedFolder) ? selectedFolder : allowed[0]) : flash('err', "Aucun dossier ouvert : demandez l'accès à votre conseiller"))}><FiUpload size={14} /> Upload</button>
             </div>
           ) : (
             <table className="doc-table">
@@ -364,6 +392,8 @@ const DossierSection = () => {
                           <div style={{ minWidth: 0 }}>
                             <div className="doc-fname">{title}</div>
                             <div className="doc-file">{doc.fileName || '-'}</div>
+                            {(!doc.fromAgency && doc.submitted === false) ? <div style={{ fontSize: 11, fontWeight: 700, color: '#b45309', marginTop: 2 }}>À envoyer</div> : null}
+                            {doc.fromAgency ? <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--adm-accent)', marginTop: 2 }}>Reçu de l'agence</div> : null}
                           </div>
                         </div>
                       </td>
@@ -383,7 +413,7 @@ const DossierSection = () => {
                           {openDocMenu === key && (
                             <div className="doc-menu" role="menu">
                               <button type="button" onClick={() => { setOpenDocMenu(null); download(doc); }}><FiDownload size={14} /> Télécharger</button>
-                              {st !== 'Verified' && (
+                              {st !== 'Verified' && !doc.fromAgency && (
                                 <>
                                   <div className="doc-menu-sep" />
                                   <button type="button" className="danger" onClick={() => { setOpenDocMenu(null); remove(doc); }}><FiTrash2 size={14} /> Supprimer</button>

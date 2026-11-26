@@ -53,7 +53,7 @@ const Panel = ({ icon, title, action, children, accent = 'green', className = ''
   </section>
 );
 
-const Kpi = ({ icon, label, value, hint, accent = 'green', link }) => (
+const Kpi = ({ icon, label, value, hint, accent = 'green', link, onLink }) => (
   <div className="dash-kpi" style={accentVars(accent)}>
     <div className="dash-kpi-top">
       <span className="dash-kpi-label">{label}</span>
@@ -61,11 +61,12 @@ const Kpi = ({ icon, label, value, hint, accent = 'green', link }) => (
     </div>
     <div className="dash-kpi-value">{value}</div>
     <div className="dash-kpi-hint">{hint}</div>
-    {link ? <a href="#" className="dash-link">{link} →</a> : null}
+    {link ? <a href="#" className="dash-link" onClick={(e) => { e.preventDefault(); if (onLink) onLink(); }}>{link} →</a> : null}
   </div>
 );
 
-const DashboardSection = () => {
+const DashboardSection = ({ onNavigate }) => {
+  const go = (id) => () => { if (typeof onNavigate === 'function') onNavigate(id); };
   const { user } = useAuth();
   const { theme } = useTheme();
   const themeVars = THEME_VARS[theme === 'light' ? 'light' : 'dark'];
@@ -118,9 +119,17 @@ const DashboardSection = () => {
           agreedFees,
           dossier: payload.dossier || null,
           contract: payload.contract || null,
-          pipelineStage: payload.pipelineStage || (payload.dossier ? (payload.dossier.status === 'VALIDATED' ? 'Choice locked' : payload.dossier.status === 'PENDING' ? 'Invited' : 'Onboarded') : 'Invited'),
+          // Étape = celle calculée par le backend (même règle que le dashboard admin).
+          // Repli si l'API ne l'envoie pas : approuvé -> Intégration, puis selon documents / candidatures.
+          pipelineStage: payload.pipelineStage || (
+            payload.profile?.isApproved === false ? 'Invited'
+              : (payload.counts?.applications || 0) > 0 ? 'Applications'
+              : (payload.counts?.documents || 0) > 0 ? 'Documents'
+              : 'Onboarded'
+          ),
           documentsValidated: payload.documentsValidated ?? (payload.counts?.documents || 0),
           documentsMissing: payload.documentsMissing ?? 0,
+          visa: payload.visa || null,
           unreadMessages: payload.unreadMessages ?? 0,
           messages: Array.isArray(payload.messages) ? payload.messages : [],
         });
@@ -149,9 +158,21 @@ const DashboardSection = () => {
     setReloadKey(key => key + 1);
   };
 
-  const stageLabels = { 'Invited': 'Invitation', 'Onboarded': 'Intégration', 'Documents': 'Pièces à fournir', 'Applications': 'Candidatures', 'Acceptance': 'Acceptation', 'Choice': 'Choix', 'Visa': 'Visa' };
-  const stages = ['Invited', 'Onboarded', 'Documents', 'Applications', 'Acceptance', 'Choice', 'Visa'];
+  const stageLabels = { 'Invited': 'Invitation', 'Onboarded': 'Intégration', 'Documents': 'Pièces à fournir', 'Applications': 'Candidatures', 'Acceptance': 'Acceptation', 'Choice locked': 'Choix', 'Visa': 'Visa' };
+  const stages = ['Invited', 'Onboarded', 'Documents', 'Applications', 'Acceptance', 'Choice locked', 'Visa'];
   const stageIndex = stages.indexOf(data.pipelineStage || 'Invited');
+
+  // Suivi du visa saisi par l'agence (même source que l'onglet Visa de l'admin)
+  const visaStep = data.visa && data.visa.step;
+  const visaAccepted = visaStep === 'ACCEPTED';
+  const fmtVisaDate = (d) => { try { return d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (_) { return ''; } };
+  const visaHints = {
+    PREPARING: 'Votre conseiller prépare votre dossier de visa',
+    APPOINTMENT: `Rendez-vous consulaire${data.visa && data.visa.appointmentDate ? ' le ' + fmtVisaDate(data.visa.appointmentDate) : ''}`,
+    FILED: 'Dossier de visa déposé au consulat',
+    ACCEPTED: 'Félicitations ! Votre visa a été accepté',
+    REFUSED: 'Décision du consulat : votre conseiller vous contactera'
+  };
 
   // Même règle que l'admin : source unique getFinanceSummary
   const totals = useMemo(() => {
@@ -187,7 +208,10 @@ const DashboardSection = () => {
   );
 
   const paidPercent = totals.totalDue > 0 ? Math.min(100, Math.round((totals.paid / totals.totalDue) * 100)) : 0;
-  const currentLabel = stageLabels[data.pipelineStage] || data.pipelineStage || '—';
+  const baseLabel = stageLabels[data.pipelineStage] || data.pipelineStage || '—';
+  const inVisa = data.pipelineStage === 'Visa';
+  const currentLabel = inVisa && visaStep === 'ACCEPTED' ? 'Visa accepté' : inVisa && visaStep === 'REFUSED' ? 'Visa refusé' : baseLabel;
+  const stageHint = inVisa && visaStep && visaHints[visaStep] ? visaHints[visaStep] : (data.dossier ? 'Statut du dossier' : 'Aucun dossier');
 
   return (
     <div className="dash-page" style={themeVars}>
@@ -198,8 +222,10 @@ const DashboardSection = () => {
 
       {/* ── Indicateurs clés ── */}
       <div className="dash-kpis client-dashboard-keys">
-        <Kpi accent="green" icon={<FiTrendingUp aria-hidden="true" />} label="Étape actuelle" value={currentLabel} hint={data.dossier ? 'Statut du dossier' : 'Aucun dossier'} />
-        <Kpi accent="amber" icon={<FiFileText aria-hidden="true" />} label="À faire" value={data.documentsMissing ?? 0} hint="Document(s) manquant(s)" link="Voir mon dossier" />
+        <Kpi accent="green" icon={<FiTrendingUp aria-hidden="true" />} label="Étape actuelle" value={currentLabel} hint={stageHint} />
+        <Kpi accent="amber" icon={<FiFileText aria-hidden="true" />} label="À faire" value={data.documentsMissing ?? 0}
+          hint={(data.documentsMissing ?? 0) === 0 ? (visaAccepted ? 'Dossier complet — rien à fournir' : 'Tous vos documents sont à jour') : <>Document(s) manquant(s){(data.documentsMissingDetail || []).map((d) => (<span key={d.folder} style={{ display: 'block', fontSize: 12, opacity: 0.85 }}>{d.folder} : {d.count} sur {d.required} envoyé(s){d.open === false ? ' · verrouillé' : ''}</span>))}</>}
+          link="Voir mon dossier" onLink={go('dossier')} />
         <Kpi accent="teal" icon={<FiCreditCard aria-hidden="true" />} label="Payé / Restant" value={money(totals.paid)}
           hint={<>Restant dû : <b className="dash-neg">{money(totals.remaining)}</b></>} />
         <Kpi accent="blue" icon={<FiMessageSquare aria-hidden="true" />} label="Messages" value={data.unreadMessages ?? 0} hint="Non lus de l'équipe" />
@@ -207,11 +233,11 @@ const DashboardSection = () => {
 
       {/* ── Parcours (stepper horizontal) ── */}
       <Panel accent="green" icon={<FiTrendingUp aria-hidden="true" />} title="Mon parcours"
-        action={<span className="dash-pill">Étape {Math.max(stageIndex, 0) + 1} sur {stages.length}</span>}>
+        action={<span className="dash-pill">{inVisa && visaAccepted ? 'Parcours terminé 🎉' : `Étape ${Math.max(stageIndex, 0) + 1} sur ${stages.length}`}</span>}>
         <ol className="dash-steps">
           {stages.map((stage, idx) => {
-            const completed = idx < stageIndex;
-            const current = idx === stageIndex;
+            const completed = idx < stageIndex || (stage === 'Visa' && inVisa && visaAccepted);
+            const current = idx === stageIndex && !completed;
             return (
               <li key={stage} className={`dash-step ${completed ? 'is-done' : ''} ${current ? 'is-current' : ''}`} aria-current={current ? 'step' : undefined}>
                 <span className="dash-step-dot">{completed ? '✓' : idx + 1}</span>
@@ -244,7 +270,7 @@ const DashboardSection = () => {
         </Panel>
 
         <Panel accent="blue" icon={<FiMessageSquare aria-hidden="true" />} title="Messages"
-          action={<a href="#" className="dash-link">Messagerie →</a>}>
+          action={<a href="#" className="dash-link" onClick={(e) => { e.preventDefault(); go('messagerie')(); }}>Messagerie →</a>}>
           <div className="dash-body">
             {data.messages.length ? (
               <ul className="dash-msgs">
@@ -271,7 +297,7 @@ const DashboardSection = () => {
 
       {/* ── Contrat ── */}
       <Panel accent="purple" icon={<FiFileText aria-hidden="true" />} title="Contrat"
-        action={data.contract ? <a href="#" className="dash-link">Accéder au contrat →</a> : null}>
+        action={data.contract ? <a href="#" className="dash-link" onClick={(e) => { e.preventDefault(); go('parcours')(); }}>Accéder au contrat →</a> : null}>
         <div className="dash-body">
           {data.contract ? (
             <div className="dash-contract">

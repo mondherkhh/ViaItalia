@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { FiBell, FiPaperclip, FiDollarSign, FiFolder, FiMessageSquare, FiFileText } from 'react-icons/fi';
+import { FiBell, FiPaperclip, FiDollarSign, FiFolder, FiMessageSquare, FiFileText, FiGlobe } from 'react-icons/fi';
 import axiosInstance from '../../../../../api/axiosInstance';
 
 const TYPE_ICONS = {
@@ -9,6 +9,7 @@ const TYPE_ICONS = {
   MESSAGE: FiMessageSquare,
   FOLDER_ACCESS: FiFolder,
   DOCUMENT_ADDED: FiFileText,
+  VISA: FiGlobe,
   DEFAULT: FiBell,
 };
 

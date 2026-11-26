@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../../../context/AuthContext';
 import { useAppointments } from '../../../hooks/useAppointments';
+import { getMyCalendarEvents } from '../../../../../api/studentCalendarService';
 import { animateAppointmentCard, animateBookingForm } from '../../../utils/animations';
 import {
   AppointmentsContainer,
@@ -183,6 +184,55 @@ const AppointmentsSection = () => {
     }
   };
 
+  /* ── Réunions et échéances créées par l'agence (calendrier admin) pour cet étudiant ── */
+  const [agencyEvents, setAgencyEvents] = useState([]);
+  const [agencyLoaded, setAgencyLoaded] = useState(false);
+  const [showAllAgency, setShowAllAgency] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try { const list = await getMyCalendarEvents(); if (active) setAgencyEvents(list); }
+      catch (_) { /* on garde la liste précédente */ }
+      finally { if (active) setAgencyLoaded(true); }
+    };
+    load();
+    const t = setInterval(load, 60000); // se met à jour sans recharger la page
+    return () => { active = false; clearInterval(t); };
+  }, []);
+
+  const endOfEvent = (ev) => { const d = new Date(ev.endsAt || ev.startsAt); if (ev.allDay) d.setHours(23, 59, 59, 999); return d; };
+  const startOfToday = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+  // À venir, + échéances dépassées non terminées (à ne pas rater) ; les réunions passées et échéances terminées disparaissent
+  const visibleAgencyEvents = agencyEvents.filter((ev) => {
+    const isDeadline = ev.kind === 'DEADLINE';
+    if (isDeadline && !ev.done) return true;
+    return !ev.done && new Date(ev.startsAt) >= startOfToday;
+  });
+  const shownAgencyEvents = showAllAgency ? visibleAgencyEvents : visibleAgencyEvents.slice(0, 6);
+
+  const renderAgencyEvent = (ev, index) => {
+    const isDeadline = ev.kind === 'DEADLINE';
+    const overdue = isDeadline && !ev.done && endOfEvent(ev) < new Date();
+    const status = isDeadline ? (overdue ? 'CANCELLED' : 'PENDING') : 'CONFIRMED';
+    const label = isDeadline ? (overdue ? 'Échéance dépassée' : 'Échéance') : 'Réunion';
+    return (
+      <AppointmentCard key={ev.id}>
+        <AppointmentHeader>
+          <AppointmentContent>
+            <StatusBadge status={status}>{label}</StatusBadge>
+            <AppointmentTitle>{ev.title}</AppointmentTitle>
+            <AppointmentDetails>
+              <AppointmentDetail><DetailIcon>📅</DetailIcon>{formatAppointmentDate(ev.startsAt)}</AppointmentDetail>
+              {!ev.allDay && <AppointmentDetail><DetailIcon>🕐</DetailIcon>{formatAppointmentTime(ev.startsAt)}</AppointmentDetail>}
+              {ev.location && <AppointmentDetail><DetailIcon>📍</DetailIcon>{ev.location}</AppointmentDetail>}
+              {ev.notes && <AppointmentDetail><DetailIcon>📝</DetailIcon>{ev.notes}</AppointmentDetail>}
+            </AppointmentDetails>
+          </AppointmentContent>
+        </AppointmentHeader>
+      </AppointmentCard>
+    );
+  };
+
   const renderAppointmentCard = (appointment, index) => (
     <AppointmentCard
       key={appointment.id}
@@ -258,6 +308,26 @@ const AppointmentsSection = () => {
         </NotificationMessage>
       )}
       
+      {/* Réunions et échéances planifiées par l'agence */}
+      <AppointmentsList style={{ marginBottom: '2rem' }}>
+        <AppointmentsListHeader>Réunions et échéances de l'agence</AppointmentsListHeader>
+        {visibleAgencyEvents.length === 0 ? (
+          <EmptyState>
+            <EmptyStateIcon>🗓️</EmptyStateIcon>
+            <EmptyStateText>{agencyLoaded ? "Aucune réunion ni échéance planifiée par votre conseiller." : 'Chargement...'}</EmptyStateText>
+          </EmptyState>
+        ) : (
+          <>
+            {shownAgencyEvents.map(renderAgencyEvent)}
+            {visibleAgencyEvents.length > 6 && (
+              <CancelButton type="button" onClick={() => setShowAllAgency((v) => !v)}>
+                {showAllAgency ? 'Voir moins' : `Voir tout (${visibleAgencyEvents.length})`}
+              </CancelButton>
+            )}
+          </>
+        )}
+      </AppointmentsList>
+
       {/* Available Time Slots */}
       <AppointmentsList>
         <AppointmentsListHeader>Créneaux Disponibles</AppointmentsListHeader>

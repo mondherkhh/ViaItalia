@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../../../../context/AuthContext';
 import { FiCheckCircle, FiUser } from 'react-icons/fi';
 import axiosInstance from '../../../../../api/axiosInstance';
+import { passwordProblems } from '../../../../../utils/validators';
 import { gsap } from 'gsap';
 import {
   ProfileContainer,
@@ -276,8 +277,9 @@ const ProfileSection = () => {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      setErrorMessage('Le nouveau mot de passe doit contenir au moins 6 caractères');
+    const pwdProblems = passwordProblems(passwordData.newPassword);
+    if (pwdProblems.length) {
+      setErrorMessage('Mot de passe trop faible : il manque ' + pwdProblems.join(', ') + '.');
       setPasswordLoading(false);
       return;
     }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useContext } from "react";
+import { isValidEmail, isValidTunisianMobile, sanitizePhoneInput, passwordProblems } from "../../utils/validators";
 import styled from "styled-components";
 import { FiShield, FiDownload, FiTrash2, FiX, FiPlus } from "react-icons/fi";
 import { getSettings, updateSetting, downloadStudentsCsv } from "../../api/settingsService";
@@ -330,6 +331,13 @@ export default function SettingsPage() {
   const d = data || {};
   const getVal = (k, def) => (d[k] !== undefined && d[k] !== null) ? d[k] : def;
 
+  // Validation du formulaire agent (mêmes règles que le backend)
+  const agentErrors = {};
+  if (agentForm && (agentForm.email || '').length > 0 && !isValidEmail(agentForm.email)) agentErrors.email = "Adresse email invalide";
+  if (agentForm && (agentForm.phoneNumber || '').trim() && !isValidTunisianMobile(agentForm.phoneNumber)) agentErrors.phoneNumber = "Mobile tunisien requis : 8 chiffres commençant par 2, 4, 5 ou 9 (+216 facultatif)";
+  if (agentForm && !editingAgentId && (agentForm.password || '').length > 0) { const pb = passwordProblems(agentForm.password); if (pb.length) agentErrors.password = pb.join(", "); }
+  const agentFormInvalid = Object.keys(agentErrors).length > 0;
+
   return (
     <Shell>
       <Page>
@@ -593,13 +601,22 @@ export default function SettingsPage() {
                 <Input value={agentForm.firstName} onChange={e => setAgentForm(f => ({...f, firstName: e.target.value}))} placeholder="First name" aria-label="First name" />
                 <Input value={agentForm.lastName} onChange={e => setAgentForm(f => ({...f, lastName: e.target.value}))} placeholder="Last name" aria-label="Last name" />
               </div>
-              <Input value={agentForm.email} onChange={e => setAgentForm(f => ({...f, email: e.target.value}))} placeholder="Email" aria-label="Email" />
+              <Input value={agentForm.email} onChange={e => setAgentForm(f => ({...f, email: e.target.value.trim()}))} placeholder="Email" aria-label="Email" type="email" inputMode="email" autoComplete="off" maxLength={254} />
+              {agentErrors.email && <div style={{fontSize:11, color:"#B42318", marginTop:-6}}>{agentErrors.email}</div>}
               <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:8}}>
-                <Input value={agentForm.phoneNumber} onChange={e => setAgentForm(f => ({...f, phoneNumber: e.target.value}))} placeholder="Phone" aria-label="Phone" />
+                <div>
+                  <Input value={agentForm.phoneNumber} onChange={e => setAgentForm(f => ({...f, phoneNumber: sanitizePhoneInput(e.target.value)}))} placeholder="Phone (ex. 98 123 456)" aria-label="Phone" type="tel" inputMode="tel" autoComplete="off" />
+                  {agentErrors.phoneNumber && <div style={{fontSize:11, color:"#B42318", marginTop:4}}>{agentErrors.phoneNumber}</div>}
+                </div>
                 <Input value={agentForm.address} onChange={e => setAgentForm(f => ({...f, address: e.target.value}))} placeholder="Address" aria-label="Address" />
               </div>
               {!editingAgentId && (
-                <Input value={agentForm.password || ''} onChange={e => setAgentForm(f => ({...f, password: e.target.value}))} placeholder="Password (optional)" aria-label="Password" type="password" />
+                <div>
+                  <Input value={agentForm.password || ''} onChange={e => setAgentForm(f => ({...f, password: e.target.value}))} placeholder="Password (optional — généré si vide)" aria-label="Password" type="password" autoComplete="new-password" maxLength={72} />
+                  <div style={{fontSize:11, marginTop:4, color: agentErrors.password ? "#B42318" : "var(--s-muted)"}}>
+                    {agentErrors.password ? "Il manque : " + agentErrors.password : "Min. 10 caractères avec majuscule, minuscule, chiffre et symbole. Laissez vide pour un mot de passe sécurisé généré automatiquement."}
+                  </div>
+                </div>
               )}
               {editingAgentId && (
                 <div style={{display:"flex", gap:8, alignItems:"center"}}>
@@ -649,7 +666,7 @@ export default function SettingsPage() {
                       }
                     }
                   } catch (e) { showToast((e && e.response && e.response.data && e.response.data.message) || 'Failed to save agent', 'bad'); }
-                }} disabled={saveBusy || !agentForm.firstName.trim() || !agentForm.email.trim() || (!editingAgentId && !!tempPassword)}>Save</OutlinedBtn>
+                }} disabled={saveBusy || agentFormInvalid || !agentForm.firstName.trim() || !isValidEmail(agentForm.email) || (!editingAgentId && !!tempPassword)}>Save</OutlinedBtn>
                 <OutlinedBtn onClick={() => { setAddAgentOpen(false); setEditingAgentId(null); setTempPassword(''); }} aria-label="Cancel">{tempPassword ? 'Close' : 'Cancel'}</OutlinedBtn>
               </div>
 

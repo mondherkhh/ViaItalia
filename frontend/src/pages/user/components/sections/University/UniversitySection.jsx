@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FiMapPin, FiBookOpen, FiAward, FiCheck } from 'react-icons/fi';
 import { useAuth } from '../../../../../context/AuthContext';
 import { useUniversityInfo } from '../../../hooks/useUniversityInfo';
+import UniversityProposals from './UniversityProposals';
 import { animateUniversityForm, animateUniversitySummary } from '../../../utils/animations';
 import {
   UniversityContainer,
@@ -347,6 +348,7 @@ const UniversitySection = () => {
 
   return (
     <UniversityContainer>
+      <UniversityProposals userId={user?.id} />
       {renderUniversityForm()}
       {renderUniversitySummary()}
       

@@ -31,6 +31,7 @@ const authMiddleware = require("../middlewares/authMiddleware");
 const { requireStaff, requireSelfOrAdmin } = require("../middlewares/roleMiddleware");
 const controller = require("../controllers/documentController");
 
+router.get("/pending", authMiddleware, requireStaff, controller.getPendingDocuments);
 router.get("/dossiers/:id/documents", authMiddleware, controller.getDocuments);
 router.post("/dossiers/:id/documents", authMiddleware, requireStaff, upload.single("file"), controller.uploadDocument);
 router.patch("/:id", authMiddleware, requireStaff, controller.updateDocument);

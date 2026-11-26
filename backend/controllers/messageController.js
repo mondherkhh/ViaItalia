@@ -49,7 +49,8 @@ const createMessage = async (req, res) => {
 
     // Ownership: a non-admin user can only post in their own thread and cannot
     // impersonate an ADMIN sender.
-    if (req.user.role !== 'ADMIN') {
+    const isStaffSender = req.user.role === 'ADMIN' || req.user.role === 'AGENT';
+    if (!isStaffSender) {
       if (parsedUserId !== req.user.userId) {
         return res.status(403).json({
           success: false,
@@ -141,7 +142,7 @@ const createMessage = async (req, res) => {
       finalContent = null;
     }
     
-    const serverSender = req.user?.role === "ADMIN" ? "ADMIN" : "USER";
+    const serverSender = (req.user?.role === "ADMIN" || req.user?.role === "AGENT") ? "ADMIN" : "USER";
     const messageData = {
       content: finalContent,
       sender: serverSender,
@@ -177,6 +178,14 @@ const createMessage = async (req, res) => {
         }
       }
     });
+
+    // Alerte pour le personnel quand c'est un étudiant qui écrit
+    if (serverSender === 'USER') {
+      require('../services/staffAlerts').notifyStaff('new_message', parsedUserId, (name) => ({
+        title: `${name} vous a envoyé un message`,
+        description: finalContent ? String(finalContent).slice(0, 120) : (fileData.fileName ? `Fichier : ${fileData.fileName}` : '')
+      }));
+    }
 
     console.log('Message created successfully:', message);
 

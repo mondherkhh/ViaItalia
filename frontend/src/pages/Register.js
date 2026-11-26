@@ -4,6 +4,7 @@ import { gsap } from "gsap";
 import styled from "styled-components";
 import axiosInstance from "../api/axiosInstance";
 import logoSvg from "../assets/logo.svg";
+import { isValidEmail, isValidTunisianMobile, sanitizePhoneInput, passwordProblems, profileErrors, dateInputLimit } from "../utils/validators";
 
 gsap.registerPlugin();
 
@@ -147,6 +148,13 @@ const Message = styled.div`
   color: #ff6b6b;
 `;
 
+const Hint = styled.div`
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: ${p => (p.$tone === "bad" ? "#ff6b6b" : p.$tone === "ok" ? "#57D53B" : "rgba(255,255,255,0.55)")};
+`;
+
 /* ───────── FOOTER ───────── */
 const SwitchText = styled.p`
   text-align: center;
@@ -172,7 +180,14 @@ const Register = () => {
     confirmPassword: "",
     passport: "",
     address: "",
-    phoneNumber: ""
+    phoneNumber: "",
+    dob: "",
+    birthPlace: "",
+    nationality: "",
+    gender: "",
+    passportAuthority: "",
+    passportIssued: "",
+    passportExpires: ""
   });
 
   const [message, setMessage] = useState("");
@@ -222,30 +237,65 @@ const Register = () => {
   }, [inviteToken]);
 
   /* ───────── HANDLERS ───────── */
+  const [touched, setTouched] = useState({});
+  const markTouched = (e) => setTouched(prev => ({ ...prev, [e.target.name]: true }));
+
   const handleChange = (e) => {
-    setFormData(prev => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }));
+    const { name } = e.target;
+    let value = e.target.value;
+    if (name === "phoneNumber") value = sanitizePhoneInput(value);   // chiffres, +, espace, - uniquement
+    if (name === "email") value = value.replace(/\s/g, "");          // pas d'espaces dans l'email
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
+
+  // Erreurs de validation (mêmes règles que le backend)
+  const pwdProblems = passwordProblems(formData.password);
+  const errors = {
+    email: !formData.email ? "" : (isValidEmail(formData.email) ? "" : "Adresse email invalide (ex. nom@domaine.com)."),
+    phoneNumber: !formData.phoneNumber ? "" : (isValidTunisianMobile(formData.phoneNumber) ? "" : "Mobile tunisien : 8 chiffres commençant par 2, 4, 5 ou 9 (+216 facultatif)."),
+    password: !formData.password ? "" : (pwdProblems.length ? `Il manque : ${pwdProblems.join(", ")}.` : ""),
+    confirmPassword: !formData.confirmPassword ? "" : (formData.password === formData.confirmPassword ? "" : "Les mots de passe ne correspondent pas.")
+  };
+  const profErrs = profileErrors(formData);
+  const formValid = isValidEmail(formData.email)
+    && Object.keys(profErrs).length === 0
+    && isValidTunisianMobile(formData.phoneNumber)
+    && pwdProblems.length === 0
+    && formData.password === formData.confirmPassword;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setMessage("");
+    setTouched({ email: true, phoneNumber: true, password: true, confirmPassword: true, dob: true, birthPlace: true, nationality: true, gender: true, passportAuthority: true, passportIssued: true, passportExpires: true });
 
-    if (formData.password !== formData.confirmPassword) {
-      setMessage("Passwords do not match");
-      setIsSubmitting(false);
-      return;
-    }
+    if (!isValidEmail(formData.email)) { setMessage("Adresse email invalide."); return; }
+    if (pwdProblems.length) { setMessage(`Mot de passe trop faible : il manque ${pwdProblems.join(", ")}.`); return; }
+    if (formData.password !== formData.confirmPassword) { setMessage("Les mots de passe ne correspondent pas."); return; }
+    if (!isValidTunisianMobile(formData.phoneNumber)) { setMessage("Numéro invalide : mobile tunisien de 8 chiffres commençant par 2, 4, 5 ou 9."); return; }
+    const firstProfErr = Object.values(profErrs)[0];
+    if (firstProfErr) { setMessage(firstProfErr); return; }
+
+    setIsSubmitting(true);
 
     try {
-      await axiosInstance.post("/auth/register", {
+      const regRes = await axiosInstance.post("/auth/register", {
         ...formData,
+        email: formData.email.trim().toLowerCase(),
         role: "USER",
         inviteToken: inviteToken || undefined
       });
+
+      // Mémorise ce qui vient d'être saisi pour pré-remplir le formulaire « Study in Italy »
+      try {
+        localStorage.setItem("prefillStudyForm", JSON.stringify({
+          fullName: `${formData.firstName} ${formData.lastName}`.trim(),
+          phoneNumber: formData.phoneNumber,
+          email: formData.email.trim().toLowerCase(),
+          city: formData.address.trim(),
+          passportStatus: formData.passport ? "Oui" : "",
+          registrationToken: regRes?.data?.studyFormToken || ""
+        }));
+      } catch (_) { /* stockage indisponible : le formulaire restera simplement vide */ }
 
       // smooth success animation
       gsap.to(cardRef.current, {
@@ -304,26 +354,109 @@ const Register = () => {
             <Input
               type="email"
               name="email"
+              value={formData.email}
               onChange={handleChange}
+              onBlur={markTouched}
+              autoComplete="email"
+              inputMode="email"
+              maxLength={254}
               required
               readOnly={inviteStatus === "valid" && !!inviteEmail}
               style={inviteStatus === "valid" && inviteEmail ? { opacity: 0.7, cursor: "not-allowed" } : undefined}
             />
+            {touched.email && errors.email && <Hint $tone="bad">{errors.email}</Hint>}
           </FormGroup>
 
           <FormGroup>
             <Label>Password</Label>
-            <Input type="password" name="password" onChange={handleChange} required />
+            <Input
+              type="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              onBlur={markTouched}
+              autoComplete="new-password"
+              maxLength={72}
+              required
+            />
+            <Hint $tone={formData.password ? (pwdProblems.length ? "bad" : "ok") : undefined}>
+              {formData.password && !pwdProblems.length
+                ? "Mot de passe fort ✓"
+                : (formData.password ? errors.password : "10 caractères min., une minuscule, une majuscule, un chiffre, un symbole, sans espace.")}
+            </Hint>
           </FormGroup>
 
           <FormGroup>
             <Label>Confirm Password</Label>
-            <Input type="password" name="confirmPassword" onChange={handleChange} required />
+            <Input
+              type="password"
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              onBlur={markTouched}
+              autoComplete="new-password"
+              maxLength={72}
+              required
+            />
+            {errors.confirmPassword && <Hint $tone="bad">{errors.confirmPassword}</Hint>}
           </FormGroup>
 
           <FormGroup>
-            <Label>Passport</Label>
-            <Input name="passport" onChange={handleChange} required />
+            <Label>Date of birth</Label>
+            <Input type="date" name="dob" value={formData.dob} onChange={handleChange} onBlur={markTouched}
+              min={dateInputLimit(-100)} max={dateInputLimit(-14)} style={{ colorScheme: "dark" }} required />
+            {touched.dob && profErrs.dob && <Hint $tone="bad">{profErrs.dob}</Hint>}
+          </FormGroup>
+
+          <FormGroup>
+            <Label>Birth place</Label>
+            <Input name="birthPlace" value={formData.birthPlace} onChange={handleChange} onBlur={markTouched}
+              placeholder="Sfax" maxLength={120} required />
+            {touched.birthPlace && profErrs.birthPlace && <Hint $tone="bad">{profErrs.birthPlace}</Hint>}
+          </FormGroup>
+
+          <FormGroup>
+            <Label>Nationality</Label>
+            <Input name="nationality" value={formData.nationality} onChange={handleChange} onBlur={markTouched}
+              placeholder="Tunisienne" maxLength={80} required />
+            {touched.nationality && profErrs.nationality && <Hint $tone="bad">{profErrs.nationality}</Hint>}
+          </FormGroup>
+
+          <FormGroup>
+            <Label>Gender</Label>
+            <Input as="select" name="gender" value={formData.gender} onChange={handleChange} onBlur={markTouched}
+              style={{ colorScheme: "dark" }} required>
+              <option value="">Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </Input>
+            {touched.gender && profErrs.gender && <Hint $tone="bad">{profErrs.gender}</Hint>}
+          </FormGroup>
+
+          <FormGroup>
+            <Label>Passport number</Label>
+            <Input name="passport" value={formData.passport} onChange={handleChange} maxLength={20} required />
+          </FormGroup>
+
+          <FormGroup>
+            <Label>Passport issuing authority</Label>
+            <Input name="passportAuthority" value={formData.passportAuthority} onChange={handleChange} onBlur={markTouched}
+              placeholder="Ministère de l'Intérieur" maxLength={120} required />
+            {touched.passportAuthority && profErrs.passportAuthority && <Hint $tone="bad">{profErrs.passportAuthority}</Hint>}
+          </FormGroup>
+
+          <FormGroup>
+            <Label>Passport issued on</Label>
+            <Input type="date" name="passportIssued" value={formData.passportIssued} onChange={handleChange} onBlur={markTouched}
+              max={dateInputLimit(0)} style={{ colorScheme: "dark" }} required />
+            {touched.passportIssued && profErrs.passportIssued && <Hint $tone="bad">{profErrs.passportIssued}</Hint>}
+          </FormGroup>
+
+          <FormGroup>
+            <Label>Passport expires on</Label>
+            <Input type="date" name="passportExpires" value={formData.passportExpires} onChange={handleChange} onBlur={markTouched}
+              min={dateInputLimit(0)} style={{ colorScheme: "dark" }} required />
+            {touched.passportExpires && profErrs.passportExpires && <Hint $tone="bad">{profErrs.passportExpires}</Hint>}
           </FormGroup>
 
           <FormGroup>
@@ -333,10 +466,22 @@ const Register = () => {
 
           <FormGroup>
             <Label>Phone</Label>
-            <Input name="phoneNumber" onChange={handleChange} required />
+            <Input
+              type="tel"
+              name="phoneNumber"
+              value={formData.phoneNumber}
+              onChange={handleChange}
+              onBlur={markTouched}
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="98 123 456"
+              maxLength={18}
+              required
+            />
+            {touched.phoneNumber && errors.phoneNumber && <Hint $tone="bad">{errors.phoneNumber}</Hint>}
           </FormGroup>
 
-          <SubmitButton disabled={isSubmitting}>
+          <SubmitButton disabled={isSubmitting || !formValid}>
             {isSubmitting ? "Creating..." : "Register"}
           </SubmitButton>
         </form>

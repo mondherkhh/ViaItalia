@@ -340,6 +340,8 @@ model StudyInItalyForm {
   desiredSpecialty String
   age              Int
   selectedPack     String
+  preferredCities  String?  @db.VarChar(255)
+  targetUniversity String?  @db.VarChar(255)
   submissionDate   DateTime @default(now())
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -406,6 +408,22 @@ model User {
   officeId        Int?
   isAgent         Boolean       @default(false)
   allowedSections String?       @db.VarChar(500)
+
+  // Profil étudiant (identité, passeport, projet d'études) — collecté à l'inscription et dans le formulaire « Study in Italy »
+  dob                DateTime? @db.Date
+  birthPlace         String?   @db.VarChar(120)
+  nationality        String?   @db.VarChar(80)
+  gender             String?   @db.VarChar(20)
+  passportAuthority  String?   @db.VarChar(120)
+  passportIssued     DateTime? @db.Date
+  passportExpires    DateTime? @db.Date
+  completedEducation String?   @db.VarChar(120)
+  level              String?   @db.VarChar(60)
+  specialty          String?   @db.VarChar(255)
+  languages          String?   @db.VarChar(40)
+  cities             String?   @db.VarChar(255)
+  university         String?   @db.VarChar(255)
+
   agentOffice     AgentOffice?  @relation(fields: [officeId], references: [id])
   studentTasks    StudentTask[]
 

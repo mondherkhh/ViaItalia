@@ -39,6 +39,7 @@ router.get("/documents", authMiddleware, studentOnly, documentController.getStud
 router.post("/documents/upload", authMiddleware, studentOnly, upload.single("file"), documentController.uploadStudentDocument);
 router.get("/documents/:id/download", authMiddleware, studentOnly, documentController.downloadStudentDocument);
 router.delete("/documents/:id", authMiddleware, studentOnly, documentController.deleteStudentDocument);
+router.post("/documents/submit-all", authMiddleware, studentOnly, documentController.submitAllStudentDocuments);
 router.post("/documents/:id/submit", authMiddleware, studentOnly, documentController.submitStudentDocument);
 
 module.exports = router;

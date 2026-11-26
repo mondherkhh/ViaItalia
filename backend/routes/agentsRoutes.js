@@ -5,13 +5,10 @@ const { requireOwner } = require("../middlewares/requireRole");
 const { sectionIds } = require("../config/sections");
 const prisma = require("../config/prisma");
 const bcrypt = require("bcryptjs");
+const { isValidEmail, normalizeTunisianMobile, passwordProblems, generateStrongPassword } = require("../utils/validators");
 
-function generatePassword() {
-  const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let out = "";
-  for (let i = 0; i < 12; i += 1) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
-}
+const generatePassword = () => generateStrongPassword(14);
+const BAD_PHONE = "Numéro invalide : mobile tunisien attendu (8 chiffres commençant par 2, 4, 5 ou 9, ex. 98 123 456)";
 
 // GET /api/agents — owner only
 router.get("/", authMiddleware, requireOwner, async (req, res) => {
@@ -46,6 +43,16 @@ router.post("/", authMiddleware, requireOwner, async (req, res) => {
     // Même normalisation que /api/auth/login (trim + minuscules), sinon la connexion ne retrouve pas le compte
     const email = String((req.body || {}).email || "").trim().toLowerCase();
     if (!firstName || !lastName || !email) return res.status(400).json({ success: false, message: "Prénom, nom et email requis" });
+    if (!isValidEmail(email)) return res.status(400).json({ success: false, message: "Adresse email invalide" });
+    let phoneClean = "";
+    if (phoneNumber && String(phoneNumber).trim()) {
+      phoneClean = normalizeTunisianMobile(phoneNumber);
+      if (!phoneClean) return res.status(400).json({ success: false, message: BAD_PHONE });
+    }
+    if (password && String(password).trim()) {
+      const problems = passwordProblems(String(password).trim());
+      if (problems.length) return res.status(400).json({ success: false, message: "Mot de passe trop faible : il faut " + problems.join(", ") });
+    }
     if (!officeId) return res.status(400).json({ success: false, message: "Bureau requis" });
 
     // Validate office exists
@@ -73,7 +80,7 @@ router.post("/", authMiddleware, requireOwner, async (req, res) => {
         firstName, lastName, email, password: hash,
         // Dans schema.prisma ces 3 champs sont obligatoires (String non nul) : on envoie '' et jamais null/absent
         passport: "",
-        phoneNumber: phoneNumber ? String(phoneNumber) : "",
+        phoneNumber: phoneClean,
         address: address ? String(address) : "",
         officeId: parseInt(officeId),
         role: "AGENT",
@@ -100,8 +107,17 @@ router.patch("/:id", authMiddleware, requireOwner, async (req, res) => {
     const updateData = {};
     if (firstName !== undefined) updateData.firstName = firstName;
     if (lastName !== undefined) updateData.lastName = lastName;
-    if (email !== undefined) updateData.email = email;
-    if (phoneNumber !== undefined) updateData.phoneNumber = phoneNumber ? String(phoneNumber) : "";
+    if (email !== undefined) {
+      if (!isValidEmail(email)) return res.status(400).json({ success: false, message: "Adresse email invalide" });
+      updateData.email = email;
+    }
+    if (phoneNumber !== undefined) {
+      if (phoneNumber && String(phoneNumber).trim()) {
+        const clean = normalizeTunisianMobile(phoneNumber);
+        if (!clean) return res.status(400).json({ success: false, message: BAD_PHONE });
+        updateData.phoneNumber = clean;
+      } else updateData.phoneNumber = "";
+    }
     if (address !== undefined) updateData.address = address ? String(address) : "";
     if (officeId !== undefined) {
       const office = await prisma.agentOffice.findUnique({ where: { id: parseInt(officeId) } });
@@ -134,6 +150,8 @@ router.patch("/:id/password", authMiddleware, requireOwner, async (req, res) => 
     const { id } = req.params;
     const { password } = req.body || {};
     const newPassword = password && String(password).trim() ? String(password).trim() : generatePassword();
+    const problems = passwordProblems(newPassword);
+    if (problems.length) return res.status(400).json({ success: false, message: "Mot de passe trop faible : il faut " + problems.join(", ") });
     const hash = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({ where: { id: parseInt(id) }, data: { password: hash } });
     res.json({ success: true, message: "Password reset", temporaryPassword: newPassword });

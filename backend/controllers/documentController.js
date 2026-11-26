@@ -21,13 +21,36 @@ function resolveStoredFile(storedPath) {
 
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
+// ── Visibilité des documents côté étudiant ──
+// Un étudiant voit : (1) les documents qu'il a envoyés (submittedAt), (2) les documents déposés par l'agence
+// dans un dossier auquel l'agence lui a donné accès (« Envoi autorisé »), qu'il peut télécharger.
+const folderAccessService = require("../services/folderAccess");
+const { folderOf: folderNameOf } = require("../services/folderProgress");
+async function getAllowedFolders(userId) {
+  try {
+    const rows = await folderAccessService.getAllForStudent(userId);
+    return (rows || []).filter((a) => !!Number(a.allowed)).map((a) => a.folder);
+  } catch (e) { console.error("allowed folders:", e.message); return []; }
+}
+function isVisibleToStudent(doc, userId, allowedFolders) {
+  if (doc.submittedAt != null) return true;
+  if (doc.uploaderId === userId) return true;            // son propre dépôt
+  if (doc.uploaderRole === "USER") return false;         // brouillon d'un autre étudiant : jamais
+  const f = folderNameOf(doc.category);                  // déposé par l'agence : visible si le dossier est ouvert
+  return !!f && allowedFolders.includes(f);
+}
+
 exports.getStudentDocuments = async (req, res) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.user.userId }, include: { dossiers: { orderBy: { createdAt: "desc" }, take: 1 } } });
     const dossierId = user?.dossiers?.[0]?.id || null;
     if (!dossierId) return res.json({ success: true, data: [] });
-    const docs = await prisma.document.findMany({ where: { dossierId, submittedAt: { not: null } }, orderBy: { createdAt: "desc" } });
+    const allowedFolders = await getAllowedFolders(req.user.userId);
+    const allDocs = await prisma.document.findMany({ where: { dossierId }, orderBy: { createdAt: "desc" } });
+    const docs = (allDocs || []).filter((d) => isVisibleToStudent(d, req.user.userId, allowedFolders));
     const data = (docs || []).map((d) => ({
+      fromAgency: d.uploaderRole !== "USER" && d.uploaderId !== req.user.userId,
+      submitted: d.submittedAt != null,
       id: d.id, title: d.name || d.fileName || "—", fileName: d.fileName,
       category: d.category, type: d.mimeType ? d.mimeType.split("/").pop().toUpperCase() : (path.extname(d.fileName || "").replace(".", "").toUpperCase() || "PDF"),
       extension: path.extname(d.fileName || "").replace(".", "").toLowerCase(),
@@ -99,6 +122,7 @@ exports.uploadStudentDocument = async (req, res) => {
         dossierId, filePath: file.filename, fileName: file.originalname,
         category, name: title, size: file.size, mimeType: file.mimetype,
         uploaderId: req.user.userId, uploaderRole: req.user.role || "USER",
+        // Upload = brouillon dans le dossier de l'étudiant ; il part vers l'admin au clic sur « Envoyer » (submit-all)
         status: "PENDING", submittedAt: null, isTranslation: false
       }
     });
@@ -113,6 +137,8 @@ exports.downloadStudentDocument = async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: req.user.userId }, include: { dossiers: true } });
     const dossierIds = (user?.dossiers || []).map(d => d.id);
     if (!dossierIds.includes(doc.dossierId)) return res.status(404).json({ success: false, message: "Not found" });
+    // Même règle de visibilité que la liste : un document non visible pour l'étudiant n'est pas téléchargeable
+    if (!isVisibleToStudent(doc, req.user.userId, await getAllowedFolders(req.user.userId))) return res.status(404).json({ success: false, message: "Not found" });
     const p = resolveStoredFile(doc.filePath);
     if (!p || !fs.existsSync(p)) return res.status(404).json({ success: false, message: "File missing" });
     res.setHeader("Content-Disposition", `attachment; filename="${doc.fileName}"`);
@@ -195,6 +221,9 @@ exports.uploadDocument = async (req, res) => {
         uploaderRole: req.user?.role || "ADMIN",
         status: "PENDING",
         isTranslation: false,
+        // Document déposé par le personnel pour l'étudiant (ex. lettre de pré-inscription) :
+        // il doit être visible/téléchargeable dans son portail.
+        submittedAt: (req.body.visibleToStudent === "true" || req.body.visibleToStudent === "1") ? new Date() : null,
       }
     });
     res.json({ success: true, data: { ...doc, url: "/api/documents/" + doc.id + "/download" } });
@@ -234,8 +263,30 @@ exports.submitStudentDocument = async (req, res) => {
     if (updated && user) {
       try { const emailService = require("../services/emailService"); await emailService.sendDossierStatusUpdateEmail(user.email, (user.firstName||"")+" "+(user.lastName||""), doc.fileName||"", "PENDING", "PENDING", "Admin"); } catch (_) {}
     }
+    require('../services/staffAlerts').notifyStaff('document', req.user.userId, (name) => ({ title: `${name} a soumis un document`, description: `${doc.fileName || ''}` }));
     res.json({ success: true, data: updated });
   } catch (e) { console.error("submit error:", e); res.status(500).json({ success: false, message: e.message || String(e) }); }
+};
+
+// « Envoyer » : transmet à l'agence tous les brouillons de l'étudiant en un clic (visibles ensuite dans le dashboard admin)
+exports.submitAllStudentDocuments = async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.userId }, include: { dossiers: true } });
+    const dossierIds = (user?.dossiers || []).map((d) => d.id);
+    if (!dossierIds.length) return res.status(404).json({ success: false, message: "Aucun dossier" });
+    const drafts = await prisma.document.findMany({
+      where: { dossierId: { in: dossierIds }, uploaderId: req.user.userId, uploaderRole: "USER", submittedAt: null }
+    });
+    if (!drafts.length) return res.status(400).json({ success: false, message: "Aucun document à envoyer. Ajoutez d'abord des fichiers avec « Upload » dans un dossier ouvert." });
+    const now = new Date();
+    await prisma.document.updateMany({ where: { id: { in: drafts.map((d) => d.id) } }, data: { status: "PENDING", submittedAt: now } });
+    const folders = [...new Set(drafts.map((d) => d.category).filter(Boolean))];
+    require('../services/staffAlerts').notifyStaff('document', req.user.userId, (name) => ({
+      title: `${name} a envoyé ${drafts.length} document${drafts.length > 1 ? 's' : ''}`,
+      description: `${drafts.slice(0, 3).map((d) => d.fileName).join(', ')}${drafts.length > 3 ? '…' : ''} — ${folders.join(', ')}`
+    }));
+    res.json({ success: true, sent: drafts.length, message: `${drafts.length} document(s) envoyé(s) à votre conseiller` });
+  } catch (e) { console.error("submit-all error:", e); res.status(500).json({ success: false, message: e.message || String(e) }); }
 };
 
 exports.deleteDocument = async (req, res) => {
@@ -268,14 +319,37 @@ exports.downloadDocument = async (req, res) => {
   try {
     const doc = await prisma.document.findUnique({ where: { id: parseInt(req.params.id) } });
     if (!doc) return res.status(404).json({ success: false, error: "Not found" });
-    if (doc.submittedAt == null) return res.status(404).json({ success: false, error: "Not found" });
-    const p = path.resolve(__dirname, "..", doc.filePath.replace(/^\/uploads\//, "uploads/"));
+    const isStaff = req.user && (req.user.role === "ADMIN" || req.user.role === "AGENT");
+    if (!isStaff) {
+      // Un étudiant ne peut télécharger que les documents soumis de son propre dossier.
+      const dossier = await prisma.dossier.findUnique({ where: { id: doc.dossierId } });
+      if (!dossier || dossier.userId !== req.user?.userId || doc.submittedAt == null) {
+        return res.status(404).json({ success: false, error: "Not found" });
+      }
+    }
+    const p = resolveStoredFile(doc.filePath);
     if (!p) return res.status(404).json({ success: false, error: "File missing" });
-    if (req.query.inline === "1") res.setHeader("Content-Disposition", `inline; filename="${doc.fileName}"`);
-    else res.setHeader("Content-Disposition", `attachment; filename="${doc.fileName}"`);
+    const safeName = String(doc.fileName || "document").replace(/["\r\n]/g, "");
+    if (req.query.inline === "1") res.setHeader("Content-Disposition", `inline; filename="${safeName}"`);
+    else res.setHeader("Content-Disposition", `attachment; filename="${safeName}"`);
     res.sendFile(p);
   } catch (e) {
     console.error("documentController error:", e);
+    res.status(500).json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal error' : (e.message || String(e)) });
+  }
+};
+
+// GET /api/documents/pending (staff) — documents déposés par des étudiants et pas encore traités (file de travail du dashboard)
+exports.getPendingDocuments = async (req, res) => {
+  try {
+    const docs = await prisma.document.findMany({
+      where: { status: "PENDING", uploaderRole: "USER" },
+      select: { id: true, dossierId: true, name: true, category: true, createdAt: true },
+      orderBy: { createdAt: "asc" }
+    });
+    res.json({ success: true, data: docs });
+  } catch (e) {
+    console.error("getPendingDocuments error:", e);
     res.status(500).json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal error' : (e.message || String(e)) });
   }
 };

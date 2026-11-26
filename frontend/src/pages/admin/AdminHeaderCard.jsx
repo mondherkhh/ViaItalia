@@ -73,7 +73,7 @@ const subtitles = {
   dossiers: "Suivi des dossiers étudiants",
   studyForms: "Formulaires d'étude",
   payments: "Fees, payments and outstanding balances.",
-  calendar: "Your agency's events and deadlines. Students never see this.",
+  calendar: "Your agency's events and deadlines. Items assigned to a student are also shown to that student.",
   receipts: "Reçus et factures",
   "university-programs": "Programmes universitaires",
   reviews: "Avis et retours clients",

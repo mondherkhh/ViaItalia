@@ -23,6 +23,7 @@ const createReview = async (req, res) => {
     const review = await prisma.review.create({
       data: { ...values, userId, status: 'PENDING', updatedAt: new Date() },
     });
+    require('../services/staffAlerts').notifyStaff('review', userId, (name) => ({ title: `${name} a envoyé un avis`, description: String(values.comment || values.content || values.message || '').slice(0, 120) }));
     const user = await prisma.user.findUnique({ where: { id: userId }, select: publicUser.select });
     return res.status(201).json({ success: true, data: { ...review, user }, message: "Merci, votre avis a ete envoye." });
   } catch (error) {

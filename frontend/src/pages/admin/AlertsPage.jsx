@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import styled from "styled-components";
-import { FiAlertTriangle, FiCheck, FiMessageCircle, FiExternalLink, FiFolder, FiCreditCard, FiCheckCircle } from "react-icons/fi";
+import { FiAlertTriangle, FiCheck, FiMessageCircle, FiExternalLink, FiFolder, FiCreditCard, FiCheckCircle, FiStar, FiFileText, FiBookOpen, FiClipboard } from "react-icons/fi";
 import { format } from "date-fns";
 import { enUS } from "date-fns/locale";
-import { getAlerts } from "../../api/alertService";
+import { getAlerts, markAlertsRead } from "../../api/alertService";
 
 const C = { bg: "#F5F6F2", card: "#EBEEE7", border: "#DDE2D9", text: "#12231B", muted: "#7C877F", green: "#0B7A3E", greenSoft: "#E3EFE6", darkText: "#12231B", red: "#C62828", blue: "#2B5FB4" };
 
@@ -25,33 +25,34 @@ const BtnRow = styled.div` display: flex; gap: 10px; align-items: center; flex-w
 const PrimaryBtn = styled.button` height: 34px; border-radius: 10px; background: #0B7A3E; color: #fff; font-weight: 700; font-size: 12.5px; border: none; padding: 0 16px; cursor: pointer; `;
 const ReadBtn = styled.button` height: 34px; border-radius: 10px; border: 1px solid #D5DAD0; background: #fff; color: #12231B; font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 6px; padding: 0 14px; cursor: pointer; `;
 
-export default function AlertsPage({ openDossier, openConversation }) {
+export default function AlertsPage({ openDossier, openConversation, openReviews, onChanged }) {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [readIds, setReadIds] = useState(new Set());
 
-  const loadRead = () => {
-    try {
-      const raw = localStorage.getItem("alerts_read_v1");
-      if (raw) return new Set(JSON.parse(raw));
-    } catch (e) { return new Set(); }
-    return new Set();
-  };
-
-  useEffect(() => {
-    setReadIds(loadRead());
-    setLoading(true);
-    getAlerts()
-      .then(data => { setAlerts(Array.isArray(data) ? data : []); setError(""); })
-      .catch(e => setError((e?.message || "Failed to load alerts") + ". Retry."))
-      .finally(() => setLoading(false));
+  const load = useCallback(() => {
+    return getAlerts()
+      .then(data => { setAlerts(Array.isArray(data) ? data : []); setReadIds(new Set((Array.isArray(data) ? data : []).filter(a => a.isRead).map(a => a.id))); setError(""); })
+      .catch(e => setError((e?.message || "Failed to load alerts") + ". Retry."));
   }, []);
 
+  useEffect(() => {
+    setLoading(true);
+    load().finally(() => setLoading(false));
+    const t = setInterval(load, 30000); // rafraîchit toutes les 30 s
+    return () => clearInterval(t);
+  }, [load]);
+
   const updateRead = useCallback((id) => {
-    const next = new Set(readIds); next.add(id); setReadIds(next);
-    try { localStorage.setItem("alerts_read_v1", JSON.stringify(Array.from(next))); } catch (e) {}
-  }, [readIds]);
+    setReadIds(prev => { const next = new Set(prev); next.add(id); return next; });
+    markAlertsRead([id]).then(() => onChanged && onChanged()).catch(() => {});
+  }, [onChanged]);
+
+  const markAllRead = () => {
+    setReadIds(new Set(alerts.map(a => a.id)));
+    markAlertsRead().then(() => onChanged && onChanged()).catch(() => {});
+  };
 
   const unreadCount = alerts.filter(a => !readIds.has(a.id)).length;
   const today = new Date().toDateString();
@@ -64,7 +65,11 @@ export default function AlertsPage({ openDossier, openConversation }) {
 
   const chipConfig = (type) => {
     if (type === "unanswered" || type === "abandoned") return { bg: "#FBE3E3", fg: C.red, color: C.red, icon: type === "abandoned" ? FiAlertTriangle : FiMessageCircle };
-    if (type === "task_done") return { bg: "#DDF1E4", fg: C.green, color: C.green, icon: FiCheck };
+    if (type === "task_done" || type === "acceptance") return { bg: "#DDF1E4", fg: C.green, color: C.green, icon: FiCheck };
+    if (type === "review") return { bg: "#FFF0CC", fg: "#9A6B00", color: "#C98A00", icon: FiStar };
+    if (type === "document") return { bg: "#DCE9FB", fg: C.blue, color: C.blue, icon: FiFileText };
+    if (type === "university") return { bg: "#E8E1F7", fg: "#5B3FA6", color: "#5B3FA6", icon: FiBookOpen };
+    if (type === "study_form") return { bg: "#DCE9FB", fg: C.blue, color: C.blue, icon: FiClipboard };
     return { bg: "#DCE9FB", fg: C.blue, color: C.blue, icon: FiMessageCircle };
   };
 
@@ -72,6 +77,11 @@ export default function AlertsPage({ openDossier, openConversation }) {
     if (type === "unanswered") return "Unanswered";
     if (type === "abandoned") return "Abandoned";
     if (type === "task_done") return "Task done";
+    if (type === "review") return "New review";
+    if (type === "document") return "Document";
+    if (type === "university") return "Application";
+    if (type === "acceptance") return "Acceptance";
+    if (type === "study_form") return "New lead";
     return "New message";
   };
 
@@ -80,6 +90,14 @@ export default function AlertsPage({ openDossier, openConversation }) {
       if (openConversation) {
         openConversation(item.userId);
       }
+    } else if (item.type === "review") {
+      if (openReviews) openReviews();
+    } else if (item.type === "document") {
+      if (openDossier) openDossier(item.userId || item.dossierId, "documents");
+    } else if (item.type === "university" || item.type === "acceptance") {
+      if (openDossier) openDossier(item.userId || item.dossierId, "universities");
+    } else if (item.type === "study_form") {
+      if (openDossier) openDossier(item.userId || item.dossierId, "profile");
     } else if (item.type === "abandoned") {
       if (openDossier) {
         openDossier(item.userId || item.dossierId, "profile");
@@ -123,6 +141,13 @@ export default function AlertsPage({ openDossier, openConversation }) {
 
   return (
     <div style={{ padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+        <div>
+          <h2 style={{ fontWeight: 900, fontSize: "1.6rem", letterSpacing: "-.03em", margin: 0 }}>Alerts</h2>
+          <p style={{ fontSize: ".85rem", color: C.muted, margin: "4px 0 0" }}>What changed while you were away, and what needs you now.</p>
+        </div>
+        <ReadBtn onClick={markAllRead}><FiCheck size={14} /> Mark all read</ReadBtn>
+      </div>
       {groups.map(g => (
         <div key={g.label}>
           <GroupHeader>
@@ -149,7 +174,7 @@ export default function AlertsPage({ openDossier, openConversation }) {
                   <TimeRow>{new Date(item.createdAt).toDateString() === new Date().toDateString() ? "Today · " + format(new Date(item.createdAt), "hh:mm a", { locale: enUS }) : format(new Date(item.createdAt), "MMM d · hh:mm a", { locale: enUS })}</TimeRow>
                 </RightArea>
                 <BtnRow style={{ alignSelf: "center" }}>
-                  <PrimaryBtn onClick={() => btnAction(item)}>{item.type === "unanswered" || item.type === "new_message" ? "Open the conversation" : item.type === "abandoned" ? "Open case" : "Review"}</PrimaryBtn>
+                  <PrimaryBtn onClick={() => btnAction(item)}>{item.type === "unanswered" || item.type === "new_message" ? "Open the conversation" : item.type === "abandoned" || item.type === "document" || item.type === "university" || item.type === "acceptance" || item.type === "study_form" ? "Open case" : item.type === "review" ? "Open reviews" : "Review"}</PrimaryBtn>
                   {!isRead ? (
                     <ReadBtn onClick={() => updateRead(item.id)}><FiCheck size={14} /> Mark read</ReadBtn>
                   ) : (

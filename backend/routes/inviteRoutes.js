@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const authMiddleware = require('../middlewares/authMiddleware');
 const { requireOwner } = require('../middlewares/requireRole');
 const prisma = require('../config/prisma');
+const { isValidEmail, normalizeTunisianMobile, passwordProblems, generateStrongPassword } = require('../utils/validators');
 
 // POST /api/invites — owner only
 router.post('/', authMiddleware, requireOwner, async (req, res) => {
@@ -42,17 +43,25 @@ router.post('/manual', authMiddleware, requireOwner, async (req, res) => {
     if (!firstName || firstName.length > 60 || !lastName || lastName.length > 60) {
       return res.status(400).json({ success: false, message: 'Prénom et nom requis (1-60 caractères).' });
     }
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    if (!email || !validEmail) return res.status(400).json({ success: false, message: 'Adresse email invalide.' });
+    if (!email || !isValidEmail(email)) return res.status(400).json({ success: false, message: 'Adresse email invalide.' });
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return res.status(409).json({ success: false, message: 'Un utilisateur avec cette adresse email existe déjà.' });
 
-    const tempPassword = password || crypto.randomBytes(8).toString('hex');
+    let phoneClean = phoneNumber;
+    if (phoneNumber) {
+      phoneClean = normalizeTunisianMobile(phoneNumber);
+      if (!phoneClean) return res.status(400).json({ success: false, message: 'Numéro invalide : mobile tunisien de 8 chiffres commençant par 2, 4, 5 ou 9.' });
+    }
+    if (password) {
+      const problems = passwordProblems(password);
+      if (problems.length) return res.status(400).json({ success: false, message: 'Mot de passe trop faible : il faut ' + problems.join(', ') + '.' });
+    }
+    const tempPassword = password || generateStrongPassword();
     const hashed = await bcrypt.hash(tempPassword, 10);
     const user = await prisma.user.create({
       data: {
         firstName, lastName, email, password: hashed,
-        passport, address, phoneNumber,
+        passport, address, phoneNumber: phoneClean,
         role: 'USER', isApproved: false
       }
     });
