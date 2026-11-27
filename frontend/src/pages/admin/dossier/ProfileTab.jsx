@@ -3,7 +3,7 @@ import { FiMail, FiPhone, FiMapPin, FiFileText, FiCreditCard } from "react-icons
 import { FaIdCard, FaLandmark, FaGraduationCap, FaCheck } from "react-icons/fa";
 import { C } from "./tokens";
 
-const BORDER = "#E2E8E2";
+const BORDER = "var(--adm-border, #E2E8E2)";
 const MUTED = (C && C.muted) || "#6B7A6F";
 const TEXT = (C && C.text) || "#1B2B22";
 const GREEN = (C && C.green) || "#047857";
@@ -43,7 +43,7 @@ function Card({ icon, title, subtitle, children }) {
   return (
     <section className="pf-card pf-panel">
       <div className="pf-head">
-        <div className="pf-icon" style={{ background: "#E3F1E8", color: GREEN }}>{icon}</div>
+        <div className="pf-icon" style={{ background: "var(--adm-accent-soft, #E3F1E8)", color: GREEN }}>{icon}</div>
         <div style={{ minWidth: 0 }}>
           <div className="pf-title">{title}</div>
           <div className="pf-sub">{subtitle}</div>
@@ -59,7 +59,7 @@ function LangChip({ code, checked }) {
   return (
     <span className="pf-chip">
       <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0,
-        border: `1px solid ${checked ? GREEN : "#C9D2C9"}`, background: checked ? GREEN : "#fff",
+        border: `1px solid ${checked ? GREEN : "var(--adm-muted, #C9D2C9)"}`, background: checked ? GREEN : "transparent",
         display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
         {checked ? <FaCheck size={9} color="#fff" /> : null}
       </span>
@@ -128,7 +128,7 @@ export default function ProfileTab({
         .pf-value { font-size: clamp(14px, 4cqi, 15px); color: ${TEXT}; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 
         .pf-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid ${BORDER};
-          border-radius: 999px; padding: 3px 10px; font-size: 13px; background: #fff; color: ${TEXT}; }
+          border-radius: 999px; padding: 3px 10px; font-size: 13px; background: var(--adm-panel, #fff); color: ${TEXT}; }
 
         .pf-hero { border-radius: 20px; padding: clamp(16px, 5cqi, 24px); color: #fff; overflow: hidden;
           width: 100%; background-color: #07201F;
@@ -161,7 +161,7 @@ export default function ProfileTab({
           color: rgba(255,255,255,.92); min-width: 0; overflow-wrap: anywhere; }
         .pf-contact svg { flex-shrink: 0; margin-top: 2px; }
 
-        .pf-bar { margin-top: 12px; height: 6px; background: #E4E9E4; border-radius: 999px; overflow: hidden; }
+        .pf-bar { margin-top: 12px; height: 6px; background: var(--adm-hover, #E4E9E4); border-radius: 999px; overflow: hidden; }
       `}</style>
 
       <div className="pf-root">

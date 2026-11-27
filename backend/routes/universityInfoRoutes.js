@@ -22,8 +22,8 @@ const selfOrStaff = (req, res, next) => {
   return res.status(403).json({ success: false, message: "Accès refusé - Vous ne pouvez accéder qu'à vos propres données" });
 };
 
-// Create university info
-router.post("/", createUniversityInfo);
+// Ajouter une université pour un étudiant : réservé au personnel (l'étudiant choisit seulement via /:id/choose)
+router.post("/", requireStaff, createUniversityInfo);
 
 // L'étudiant choisit son université parmi les candidatures proposées
 router.post("/:id/choose", chooseUniversity);
@@ -37,10 +37,10 @@ router.get("/:id", getUniversityInfoById);
 // Get university info by user ID (owner or admin)
 router.get("/user/:userId", selfOrStaff, getUniversityInfoByUserId);
 
-// Update university info
-router.put("/:id", updateUniversityInfo);
+// Modifier une proposition : réservé au personnel
+router.put("/:id", requireStaff, updateUniversityInfo);
 
-// Delete university info
-router.delete("/:id", deleteUniversityInfo);
+// Supprimer une proposition : réservé au personnel
+router.delete("/:id", requireStaff, deleteUniversityInfo);
 
 module.exports = router;

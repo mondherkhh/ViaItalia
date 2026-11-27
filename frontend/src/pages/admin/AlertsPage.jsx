@@ -5,25 +5,25 @@ import { format } from "date-fns";
 import { enUS } from "date-fns/locale";
 import { getAlerts, markAlertsRead } from "../../api/alertService";
 
-const C = { bg: "#F5F6F2", card: "#EBEEE7", border: "#DDE2D9", text: "#12231B", muted: "#7C877F", green: "#0B7A3E", greenSoft: "#E3EFE6", darkText: "#12231B", red: "#C62828", blue: "#2B5FB4" };
+const C = { bg: "var(--adm-bg)", card: "var(--adm-panel)", border: "var(--adm-border)", text: "var(--adm-text)", muted: "var(--adm-muted)", green: "var(--adm-accent)", greenSoft: "var(--adm-accent-soft)", darkText: "var(--adm-text)", red: "#E5484D", blue: "#4C8DF6" };
 
 const GroupHeader = styled.div` display: flex; align-items: center; justify-content: space-between; margin: 18px 0 10px; `;
-const GroupTitle = styled.div` font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #9AA39C; text-transform: uppercase; `;
-const GroupCount = styled.div` font-size: 11px; color: #9AA39C; `;
+const GroupTitle = styled.div` font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--adm-muted); text-transform: uppercase; `;
+const GroupCount = styled.div` font-size: 11px; color: var(--adm-muted); `;
 
-const Card = styled.div` display: flex; gap: 14px; border-radius: 14px; border: 1px solid #DDE2D9; background: #EBEEE7; padding: 16px 20px 16px 18px; position: relative; opacity: ${p => p.dim ? 0.55 : 1}; transition: opacity .2s ease; `;
+const Card = styled.div` display: flex; gap: 14px; border-radius: 14px; border: 1px solid var(--adm-border); background: var(--adm-panel); padding: 16px 20px 16px 18px; position: relative; opacity: ${p => p.dim ? 0.55 : 1}; transition: opacity .2s ease; `;
 const ColorBar = styled.div` position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 999px; background: ${p => p.color || C.green}; `;
-const IconCircle = styled.div` width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: ${p => p.bg || "#FBE3E3"}; color: ${p => p.fg || C.red}; `;
+const IconCircle = styled.div` width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: ${p => p.bg || "color-mix(in srgb, #E5484D 16%, transparent)"}; color: ${p => p.fg || C.red}; `;
 const RightArea = styled.div` flex: 1; `;
 const TitleRow = styled.div` display: flex; align-items: center; gap: 8px; `;
 const Chip = styled.span` font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 6px; background: ${p => p.bg}; color: ${p => p.fg}; `;
 const TitleText = styled.div` font-weight: 700; font-size: 14px; color: ${C.darkText}; `;
 const UnreadDot = styled.span` width: 7px; height: 7px; border-radius: 50%; background: ${p => p.color || C.red}; display: inline-block; `;
-const Desc = styled.div` font-size: 13px; color: #3F4A43; margin-top: 6px; `;
-const TimeRow = styled.div` font-size: 11.5px; color: #9AA39C; margin-top: 8px; `;
+const Desc = styled.div` font-size: 13px; color: var(--adm-muted); margin-top: 6px; `;
+const TimeRow = styled.div` font-size: 11.5px; color: var(--adm-muted); margin-top: 8px; `;
 const BtnRow = styled.div` display: flex; gap: 10px; align-items: center; flex-wrap: wrap; `;
-const PrimaryBtn = styled.button` height: 34px; border-radius: 10px; background: #0B7A3E; color: #fff; font-weight: 700; font-size: 12.5px; border: none; padding: 0 16px; cursor: pointer; `;
-const ReadBtn = styled.button` height: 34px; border-radius: 10px; border: 1px solid #D5DAD0; background: #fff; color: #12231B; font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 6px; padding: 0 14px; cursor: pointer; `;
+const PrimaryBtn = styled.button` height: 34px; border-radius: 10px; background: var(--adm-accent); color: #fff; font-weight: 700; font-size: 12.5px; border: none; padding: 0 16px; cursor: pointer; `;
+const ReadBtn = styled.button` height: 34px; border-radius: 10px; border: 1px solid var(--adm-border); background: var(--adm-surface-solid, var(--adm-panel)); color: var(--adm-text); font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 6px; padding: 0 14px; cursor: pointer; `;
 
 export default function AlertsPage({ openDossier, openConversation, openReviews, onChanged }) {
   const [alerts, setAlerts] = useState([]);
@@ -64,13 +64,13 @@ export default function AlertsPage({ openDossier, openConversation, openReviews,
   if (unreadCount > 0 && earlierAlerts.length > 0) groups.push({ label: "EARLIER", items: earlierAlerts });
 
   const chipConfig = (type) => {
-    if (type === "unanswered" || type === "abandoned") return { bg: "#FBE3E3", fg: C.red, color: C.red, icon: type === "abandoned" ? FiAlertTriangle : FiMessageCircle };
-    if (type === "task_done" || type === "acceptance") return { bg: "#DDF1E4", fg: C.green, color: C.green, icon: FiCheck };
-    if (type === "review") return { bg: "#FFF0CC", fg: "#9A6B00", color: "#C98A00", icon: FiStar };
-    if (type === "document") return { bg: "#DCE9FB", fg: C.blue, color: C.blue, icon: FiFileText };
-    if (type === "university") return { bg: "#E8E1F7", fg: "#5B3FA6", color: "#5B3FA6", icon: FiBookOpen };
-    if (type === "study_form") return { bg: "#DCE9FB", fg: C.blue, color: C.blue, icon: FiClipboard };
-    return { bg: "#DCE9FB", fg: C.blue, color: C.blue, icon: FiMessageCircle };
+    if (type === "unanswered" || type === "abandoned") return { bg: "color-mix(in srgb, #E5484D 16%, transparent)", fg: C.red, color: C.red, icon: type === "abandoned" ? FiAlertTriangle : FiMessageCircle };
+    if (type === "task_done" || type === "acceptance") return { bg: "color-mix(in srgb, #1FA463 18%, transparent)", fg: "#1FA463", color: C.green, icon: FiCheck };
+    if (type === "review") return { bg: "color-mix(in srgb, #F5A524 18%, transparent)", fg: "#C98A00", color: "#C98A00", icon: FiStar };
+    if (type === "document") return { bg: "color-mix(in srgb, #4C8DF6 18%, transparent)", fg: C.blue, color: C.blue, icon: FiFileText };
+    if (type === "university") return { bg: "color-mix(in srgb, #8B6AE6 18%, transparent)", fg: "#8B6AE6", color: "#5B3FA6", icon: FiBookOpen };
+    if (type === "study_form") return { bg: "color-mix(in srgb, #4C8DF6 18%, transparent)", fg: C.blue, color: C.blue, icon: FiClipboard };
+    return { bg: "color-mix(in srgb, #4C8DF6 18%, transparent)", fg: C.blue, color: C.blue, icon: FiMessageCircle };
   };
 
   const label = (type) => {

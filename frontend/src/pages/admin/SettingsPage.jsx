@@ -57,7 +57,7 @@ const RowDesc = styled.div`
 
 const ToggleWrap = styled.button`
   flex-shrink: 0; width: 44px; height: 24px; border-radius: 999px; border: none;
-  background: ${p => p.$on ? "var(--s-green)" : "#CBD1C6"}; position: relative; cursor: pointer;
+  background: ${p => p.$on ? "var(--s-green)" : "color-mix(in srgb, var(--s-muted) 45%, transparent)"}; position: relative; cursor: pointer;
   &:focus-visible { outline: 2px solid var(--s-green); outline-offset: 2px; }
 `;
 
@@ -73,8 +73,8 @@ const PillRow = styled.div`
 `;
 
 const Pill = styled.button`
-  padding: 5px 10px; border-radius: 999px; border: none; background: ${p => p.$a ? "#F4F6EB" : "transparent"};
-  color: ${p => p.$a ? "var(--s-text)" : "var(--s-muted)"}; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 5px 10px; border-radius: 999px; border: none; background: ${p => p.$a ? "var(--s-green-soft)" : "transparent"};
+  color: ${p => p.$a ? "var(--s-green)" : "var(--s-muted)"}; font-size: 12.5px; font-weight: 600; cursor: pointer;
   &:focus-visible { outline: 2px solid var(--s-green); outline-offset: 1px; }
 `;
 
@@ -341,7 +341,7 @@ export default function SettingsPage() {
   return (
     <Shell>
       <Page>
-        {toast && <Toast style={{border: toast.kind === "bad" ? "1px solid #FBE3E3" : "1px solid #E4EFE6", color: toast.kind === "bad" ? "#C62828" : "var(--s-text)"}}>{toast.msg}</Toast>}
+        {toast && <Toast style={{border: toast.kind === "bad" ? "1px solid color-mix(in srgb, #E5484D 35%, transparent)" : "1px solid var(--s-border)", color: toast.kind === "bad" ? "#C62828" : "var(--s-text)"}}>{toast.msg}</Toast>}
 
         <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:12}}>
           <div>
@@ -521,7 +521,7 @@ export default function SettingsPage() {
                 <div>
                   {agentsLoading && <div style={{fontSize:13, color:"var(--s-muted)", padding:8}}>Loading agents…</div>}
                   {agentsError && (
-                    <div style={{background:"#FBE3E3", border:"1px solid #F5D0D0", borderRadius:10, padding:10, marginBottom:8}}>
+                    <div style={{background:"color-mix(in srgb, #E5484D 14%, transparent)", border:"1px solid color-mix(in srgb, #E5484D 35%, transparent)", borderRadius:10, padding:10, marginBottom:8}}>
                       <div style={{fontSize:13, fontWeight:600, color:"#C62828"}}>{agentsError}</div>
                       <button onClick={() => loadAgents()} style={{marginTop:6, padding:"4px 10px", borderRadius:6, border:"1px solid var(--s-border)", background:"transparent", fontSize:12, cursor:"pointer"}}>Retry</button>
                     </div>
@@ -685,7 +685,7 @@ export default function SettingsPage() {
 
         {/* 5 Danger zone */}
         <DangerCard>
-          <DangerTitle><span style={{width:28,height:28,borderRadius:"50%",background:"#FDEAEA",color:"#C62828",display:"inline-flex",alignItems:"center",justifyContent:"center"}}><FiShield size={14} /></span> Danger zone</DangerTitle>
+          <DangerTitle><span style={{width:28,height:28,borderRadius:"50%",background:"color-mix(in srgb, #E5484D 16%, transparent)",color:"#E5484D",display:"inline-flex",alignItems:"center",justifyContent:"center"}}><FiShield size={14} /></span> Danger zone</DangerTitle>
           <DangerSub>Owner-only actions that affect the whole agency</DangerSub>
 
           <Row style={{borderBottom:"none", paddingBottom:8}}>

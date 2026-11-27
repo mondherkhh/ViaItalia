@@ -1833,7 +1833,15 @@ const menuItems = [
       case 'dossier-detail':
         {
           // Find the selected dossier from activeMenu state; pass real props
-          const activeDossier = dossiers.find(d => d.id === activeDossierId) || dossiers[0];
+          const activeDossier = dossiers.find(d => d.id === activeDossierId);
+          if (!activeDossier) {
+            return (
+              <div style={{ padding: 24 }}>
+                <p>Cet étudiant n'a pas encore de dossier.</p>
+                <button onClick={() => setActiveMenu('dossiers')}>← Retour à la liste</button>
+              </div>
+            );
+          }
           return <DossierDetail key={`${activeDossierId}-${dossierInitialTab}`} dossier={activeDossier} users={users} payments={payments} initialTab={dossierInitialTab} openMessages={(userId) => { setMessagesInitialUserId(userId); setActiveMenu('messagerie'); }} onUserUpdated={() => fetchAllUsers()} />;
         }
       case 'calendar':
@@ -2768,10 +2776,13 @@ const menuItems = [
           <DossierList
             dossiers={dossiers}
             users={users}
-            onOpen={(id) => {
+            onOpen={(userId) => {
+              // La liste fournit l'id de l'UTILISATEUR : on retrouve son dossier par userId
+              const d = dossiers.find(x => x.userId === userId);
               setDossierInitialTab("profile");
               setActiveMenu('dossier-detail');
-              setActiveDossierId(id);
+              setActiveDossierId(d ? d.id : null);
+              setSelectedDossier(d || null);
             }}
           />
         );

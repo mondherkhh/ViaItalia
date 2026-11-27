@@ -16,7 +16,9 @@ export const useUniversityInfo = (userId) => {
     
     try {
       const response = await universityService.getUniversityInfoByUserId(userId);
-      if (response?.success && response.data) {
+      // L'API renvoie une LISTE de choix (affichée par UniversityProposals) :
+      // on ne préremplit le formulaire que si on reçoit un objet unique.
+      if (response?.success && response.data && !Array.isArray(response.data)) {
         setUniversityInfo({
           university: response.data.university || '',
           specialty: response.data.specialty || '',
@@ -32,13 +34,18 @@ export const useUniversityInfo = (userId) => {
 
   const saveUniversityInfo = async (data) => {
     if (!userId) return;
+    // Sans argument, on envoie la sélection courante du formulaire
+    // (avant : corps vide → le serveur répondait 400).
+    const payload = data || universityInfo;
     
     setIsSaving(true);
     setError(null);
     
     try {
       const response = await universityService.createUniversityInfo({
-        ...data,
+        university: payload.university,
+        specialty: payload.specialty,
+        level: payload.level,
         userId
       });
       
