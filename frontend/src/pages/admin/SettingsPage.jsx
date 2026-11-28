@@ -16,21 +16,19 @@ const Shell = styled.div`
   --s-red: var(--adm-danger); --s-red-soft: var(--adm-danger-soft);
   --s-blue: var(--adm-info);
   --s-amber: var(--adm-warning); --s-amber-soft: var(--adm-chip-amber-bg);
-  @media (max-width: 600px) {
-    & > div { display: flex; flex-direction: column !important; align-items: stretch !important; }
-    & > div > div { margin-bottom: 0; }
-    .settings-title-row button { align-self: center; margin-top: 6px; }
-  }
+  box-sizing: border-box; max-width: 100%; overflow-x: hidden;
 `;
 
 const Page = styled.div`
   max-width: 720px; margin: 0 auto; padding: 16px 0 48px;
   display: flex; flex-direction: column; gap: 16px;
+  box-sizing: border-box;
 `;
 
 const SectionCard = styled.div`
   border-radius: 14px; border: 1px solid var(--s-border); background: var(--s-card);
-  padding: 16px 20px;
+  padding: 16px 20px; box-sizing: border-box;
+  @media (max-width: 639px) { padding: 14px 16px; }
 `;
 
 const SectionTitle = styled.div`
@@ -41,10 +39,21 @@ const SectionSub = styled.div`
   font-size: 12px; color: var(--s-muted); line-height: 1.35; margin-bottom: 14px;
 `;
 
+/* $stack : sur téléphone, le contrôle (pills, input, boutons) passe sous le texte, pleine largeur.
+   Sans $stack (ex. interrupteurs), la ligne reste horizontale. */
 const Row = styled.div`
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
   padding: 12px 0; border-bottom: 1px solid var(--s-line);
   &:last-child { border-bottom: none; }
+  & > div:first-child { flex: 1; min-width: 0; }
+
+  @media (max-width: 639px) {
+    gap: 12px;
+    ${p => p.$stack ? `
+      flex-direction: column; align-items: stretch; gap: 10px;
+      & > button { width: 100%; justify-content: center; }
+    ` : ``}
+  }
 `;
 
 const RowTitle = styled.div`
@@ -53,6 +62,8 @@ const RowTitle = styled.div`
 
 const RowDesc = styled.div`
   font-size: 12px; color: var(--s-faint); line-height: 1.35; max-width: 340px;
+  overflow-wrap: anywhere;
+  @media (max-width: 639px) { max-width: none; }
 `;
 
 const ToggleWrap = styled.button`
@@ -69,19 +80,31 @@ const ToggleKnob = styled.span`
 
 const PillRow = styled.div`
   display: flex; gap: 3px; padding: 3px; border-radius: 999px; border: 1px solid var(--s-line);
-  background: var(--s-card-2, var(--s-card));
+  background: var(--s-card-2, var(--s-card)); box-sizing: border-box;
+  @media (max-width: 639px) {
+    width: 100%;
+    & > button { flex: 1; }
+  }
 `;
 
 const Pill = styled.button`
   padding: 5px 10px; border-radius: 999px; border: none; background: ${p => p.$a ? "var(--s-green-soft)" : "transparent"};
   color: ${p => p.$a ? "var(--s-green)" : "var(--s-muted)"}; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; text-align: center;
   &:focus-visible { outline: 2px solid var(--s-green); outline-offset: 1px; }
 `;
 
 const Input = styled.input`
   width: 100%; max-width: 320px; height: 36px; border-radius: 10px; border: 1px solid var(--s-border);
   padding: 0 10px; font-size: 13px; color: var(--s-text); background: var(--s-card);
+  box-sizing: border-box; min-width: 0;
   &:focus-visible { outline: 2px solid var(--s-green); outline-offset: 2px; }
+  @media (max-width: 639px) { max-width: none; }
+`;
+
+const FolderBox = styled.div`
+  flex: 1; max-width: 320px; min-width: 0;
+  @media (max-width: 639px) { flex: none; width: 100%; max-width: none; }
 `;
 
 const ChipRow = styled.div`
@@ -101,7 +124,9 @@ const ChipRemove = styled.button`
 
 const DangerCard = styled.div`
   border-radius: 14px; border: 1px solid #F5D0D0; background: #FCECEC; padding: 16px 20px;
+  box-sizing: border-box;
   body[data-theme="dark"] & { background: rgba(200,40,48,.08); border-color: rgba(200,40,48,.30); }
+  @media (max-width: 639px) { padding: 14px 16px; }
 `;
 
 const DangerTitle = styled.div`
@@ -115,13 +140,34 @@ const DangerSub = styled.div`
 const OutlinedBtn = styled.button`
   padding: 8px 14px; border-radius: 8px; border: 1px solid var(--s-border); background: transparent;
   color: var(--s-text); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
   &:hover { background: var(--s-card-2, var(--s-card)); border-color: var(--s-line); }
 `;
 
 const SolidRedBtn = styled.button`
   padding: 8px 14px; border-radius: 8px; border: none; background: #C62828; color: #fff;
-  font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; white-space: nowrap;
   &:hover { background: #A81E1E; }
+`;
+
+/* Boutons d'action d'une ligne de liste (Rename / Delete / Edit access…) : passent à la ligne si besoin */
+const RowActions = styled.div`
+  display: flex; gap: 6px; flex-wrap: wrap;
+  @media (max-width: 639px) { & > button { flex: 1; } }
+`;
+
+/* Fenêtres modales : défilent si l'écran est trop petit */
+const ModalBox = styled.div`
+  background: var(--s-card); border: 1px solid var(--s-border); border-radius: 14px; padding: 24px;
+  width: 100%; box-sizing: border-box; box-shadow: 0 24px 60px rgba(0,0,0,.25);
+  max-height: 90vh; overflow-y: auto;
+  @media (max-width: 639px) { padding: 18px; }
+`;
+
+const TwoCols = styled.div`
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  @media (max-width: 479px) { grid-template-columns: 1fr; }
 `;
 
 const Toast = styled.div`
@@ -129,6 +175,7 @@ const Toast = styled.div`
   background: var(--s-card); border: 1px solid var(--s-border); box-shadow: 0 12px 30px rgba(18,35,27,.18);
   font-size: 12.5px; color: var(--s-text); max-width: 320px;
   animation: slideIn .18s ease;
+  @media (max-width: 639px) { left: 14px; max-width: none; }
   @keyframes slideIn { from { opacity: 0; transform: translateY(-8px);} to { opacity: 1; transform: translateY(0);} }
 `;
 
@@ -310,11 +357,11 @@ export default function SettingsPage() {
   if (loading && !data) {
     return (
       <Shell><Page>
-        <SkeletonLine style={{height:20, width:260}} />
-        <SkeletonLine style={{height:14, width:400}} />
-        <SkeletonLine style={{height:14, width:320}} />
-        <SkeletonLine style={{height:14, width:360}} />
-        <SkeletonLine style={{height:14, width:200}} />
+        <SkeletonLine style={{height:20, width:260, maxWidth:"100%"}} />
+        <SkeletonLine style={{height:14, width:400, maxWidth:"100%"}} />
+        <SkeletonLine style={{height:14, width:320, maxWidth:"100%"}} />
+        <SkeletonLine style={{height:14, width:360, maxWidth:"100%"}} />
+        <SkeletonLine style={{height:14, width:200, maxWidth:"100%"}} />
       </Page></Shell>
     );
   }
@@ -344,12 +391,12 @@ export default function SettingsPage() {
         {toast && <Toast style={{border: toast.kind === "bad" ? "1px solid color-mix(in srgb, #E5484D 35%, transparent)" : "1px solid var(--s-border)", color: toast.kind === "bad" ? "#C62828" : "var(--s-text)"}}>{toast.msg}</Toast>}
 
         <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:12}}>
-          <div>
+          <div style={{minWidth:0}}>
             <h1 style={{fontSize:20, fontWeight:800, margin:0, color:"var(--s-text)", letterSpacing:"-.01em"}}>Settings</h1>
             <p style={{fontSize:13, color:"var(--s-muted)", margin:"4px 0 0"}}>Agency profile, team and services.</p>
           </div>
           {user?.isAgent ? null : (
-            <div style={{display:"flex", gap:10, flexWrap:"wrap", justifyContent:"flex-end"}}>
+            <div style={{display:"flex", gap:10, flexWrap:"wrap", justifyContent:"flex-start"}}>
               <button style={{
                 display:"inline-flex", alignItems:"center", justifyContent:"center",
                 height:36, borderRadius:10, background:"#0B7A3E", color:"#fff",
@@ -431,7 +478,7 @@ export default function SettingsPage() {
             <ToggleWrap $on={!!getVal("studentsEmailNotifications", true)} onClick={() => save("studentsEmailNotifications", !getVal("studentsEmailNotifications", true))} aria-label="Email notifications"><ToggleKnob $on={!!getVal("studentsEmailNotifications", true)} /></ToggleWrap>
           </Row>
 
-          <Row>
+          <Row $stack>
             <div>
               <RowTitle>Where students can upload</RowTitle>
               <RowDesc>Any open folder, or only folders where you assigned them a document task.</RowDesc>
@@ -456,14 +503,14 @@ export default function SettingsPage() {
             <ToggleWrap $on={!!getVal("visaStartsAtChoiceLock", true)} onClick={() => save("visaStartsAtChoiceLock", !getVal("visaStartsAtChoiceLock", true))} aria-label="Visa at choice"><ToggleKnob $on={!!getVal("visaStartsAtChoiceLock", true)} /></ToggleWrap>
           </Row>
 
-          <Row>
+          <Row $stack>
             <div><RowTitle>A case counts as forgotten after</RowTitle><RowDesc>Drives the Forgotten dossiers card, the Stalled queue and abandoned alerts.</RowDesc></div>
             <PillRow>
               {[7, 14, 21, 30].map(n => <Pill key={n} $a={getVal("forgottenAfterDays", 21) == n} onClick={() => save("forgottenAfterDays", n)} aria-label={`${n} days`}>{n} days</Pill>)}
             </PillRow>
           </Row>
 
-          <Row>
+          <Row $stack>
             <div><RowTitle>Alert us about unread messages after</RowTitle><RowDesc>A conversation nobody in the agency opened this long shows up as an Unanswered alert.</RowDesc></div>
             <PillRow>
               {[3, 7, 14, 30].map(n => <Pill key={n} $a={getVal("unreadAlertAfterDays", 7) == n} onClick={() => save("unreadAlertAfterDays", n)} aria-label={`${n} days`}>{n} days</Pill>)}
@@ -478,18 +525,18 @@ export default function SettingsPage() {
             <ToggleWrap $on={!!getVal("folderCompleteClosesTasks", true)} onClick={() => save("folderCompleteClosesTasks", !getVal("folderCompleteClosesTasks", true))} aria-label="Close tasks"><ToggleKnob $on={!!getVal("folderCompleteClosesTasks", true)} /></ToggleWrap>
           </Row>
 
-          <Row>
+          <Row $stack>
             <div>
               <RowTitle>Extra default folders</RowTitle>
               <RowDesc>Created on every new case, alongside the standard and service folders.</RowDesc>
             </div>
-            <div style={{flex:1, maxWidth:320}}>
+            <FolderBox>
               <div style={{display:"flex", gap:8}}>
                 <Input value={folderInput} onChange={e => setFolderInput(e.target.value)} placeholder="e.g. Translations" aria-label="Folder name" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addFolder(); } }} />
-                <OutlinedBtn onClick={addFolder} aria-label="Add folder"><FiPlus size={14} /></OutlinedBtn>
+                <OutlinedBtn onClick={addFolder} aria-label="Add folder" style={{flexShrink:0, height:36}}><FiPlus size={14} /></OutlinedBtn>
               </div>
               {folders.length > 0 && <ChipRow>{folders.map(f => <Chip key={f}>{f}<ChipRemove onClick={() => removeFolder(f)} aria-label={`Remove ${f}`}><FiX size={10} /></ChipRemove></Chip>)}</ChipRow>}
-            </div>
+            </FolderBox>
           </Row>
         </SectionCard>
 
@@ -497,7 +544,7 @@ export default function SettingsPage() {
         {/* Manage modal */}
         {manageOpen && (
           <div style={{position:"fixed", inset:0, background:"rgba(18,35,27,.55)", zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:20}} onClick={() => setManageOpen(false)}>
-            <div style={{background:"var(--s-card)", border:"1px solid var(--s-border)", borderRadius:14, padding:24, maxWidth:640, width:"100%", boxShadow:"0 24px 60px rgba(0,0,0,.25)"}} onClick={e => e.stopPropagation()}>
+            <ModalBox style={{maxWidth:640}} onClick={e => e.stopPropagation()}>
               <div style={{display:"flex", gap:8, marginBottom:12, borderBottom:"1px solid var(--s-line)", paddingBottom:8}}>
                 <button onClick={() => setManageTab('offices')} style={{padding:"6px 12px", borderRadius:8, border:"none", background: manageTab==='offices' ? "var(--s-green)" : "transparent", color: manageTab==='offices' ? "#fff" : "var(--s-text)", fontWeight:600, cursor:"pointer"}}>Offices</button>
                 <button onClick={() => setManageTab('agents')} style={{padding:"6px 12px", borderRadius:8, border:"none", background: manageTab==='agents' ? "var(--s-green)" : "transparent", color: manageTab==='agents' ? "#fff" : "var(--s-text)", fontWeight:600, cursor:"pointer"}}>Agents</button>
@@ -506,13 +553,13 @@ export default function SettingsPage() {
                 <div>
                   {!offices.length && <div style={{padding:12, textAlign:"center", color:"var(--s-muted)", fontSize:13}}>No offices yet</div>}
                   {offices.map(o => (
-                    <Row key={o.id} style={{borderBottom:"1px solid var(--s-line)", padding:"8px 0"}}>
+                    <Row $stack key={o.id} style={{borderBottom:"1px solid var(--s-line)", padding:"8px 0"}}>
                       <div><RowTitle>{o.name}</RowTitle><RowDesc>{o.city || '—'} · {o.isActive ? 'Active' : 'Inactive'} · {o.agentCount || 0} agent{(o.agentCount || 0) === 1 ? '' : 's'}</RowDesc></div>
-                      <div style={{display:"flex", gap:6}}>
+                      <RowActions>
                         <OutlinedBtn onClick={() => renameOffice(o)} aria-label="Rename">Rename</OutlinedBtn>
                         <OutlinedBtn onClick={() => { if (window.confirm('Delete this office? If in use you will see: Office is in use')) deleteOfficeLocal(o.id); }} aria-label="Delete">Delete</OutlinedBtn>
-                        <button onClick={() => updateOfficeStatus(o.id, !o.isActive)} style={{padding:"6px 10px", borderRadius:6, border:"1px solid var(--s-border)", background:"transparent", fontSize:12, cursor:"pointer"}} aria-label="Toggle">{o.isActive ? 'Deactivate' : 'Activate'}</button>
-                      </div>
+                        <OutlinedBtn onClick={() => updateOfficeStatus(o.id, !o.isActive)} aria-label="Toggle">{o.isActive ? 'Deactivate' : 'Activate'}</OutlinedBtn>
+                      </RowActions>
                     </Row>
                   ))}
                 </div>
@@ -533,7 +580,7 @@ export default function SettingsPage() {
                     </div>
                   )}
                   {!agentsLoading && !agentsError && agents.length > 0 && agents.map(a => (
-                    <Row key={a.id} style={{borderBottom:"1px solid var(--s-line)", padding:"8px 0"}}>
+                    <Row $stack key={a.id} style={{borderBottom:"1px solid var(--s-line)", padding:"8px 0"}}>
                       <div>
                         <RowTitle>{a.firstName || ''} {a.lastName || ''}</RowTitle>
                         <RowDesc>{a.email || '—'} · Phone: {a.phoneNumber || '—'} · Office: {a.officeName || '—'}</RowDesc>
@@ -543,10 +590,10 @@ export default function SettingsPage() {
                             : a.allowedSections.map(sid => <Chip key={sid}>{sectionLabel(sid)}</Chip>)}
                         </ChipRow>
                       </div>
-                      <div style={{display:"flex", gap:6}}>
+                      <RowActions>
                         <OutlinedBtn onClick={() => openEditAgent(a)} aria-label="Edit">Edit access</OutlinedBtn>
                         <OutlinedBtn onClick={() => { if (window.confirm('Delete agent?')) deleteAgentLocal(a.id); }} aria-label="Delete">Delete</OutlinedBtn>
-                      </div>
+                      </RowActions>
                     </Row>
                   ))}
                 </div>
@@ -554,14 +601,14 @@ export default function SettingsPage() {
               <div style={{marginTop:12, display:"flex", justifyContent:"flex-end"}}>
                 <OutlinedBtn onClick={() => setManageOpen(false)}>Close</OutlinedBtn>
               </div>
-            </div>
+            </ModalBox>
           </div>
         )}
 
         {/* Add office modal */}
         {addOfficeOpen && (
           <div style={{position:"fixed", inset:0, background:"rgba(18,35,27,.55)", zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:20}} onClick={() => setAddOfficeOpen(false)}>
-            <div style={{background:"var(--s-card)", border:"1px solid var(--s-border)", borderRadius:14, padding:24, maxWidth:420, width:"100%", boxShadow:"0 24px 60px rgba(0,0,0,.25)"}} onClick={e => e.stopPropagation()}>
+            <ModalBox style={{maxWidth:420}} onClick={e => e.stopPropagation()}>
               <h3 style={{margin:"0 0 12px", fontSize:18, fontWeight:800, color:"var(--s-text)"}}>Add office</h3>
               <div style={{display:"flex", flexDirection:"column", gap:10}}>
                 <Input value={officeName} onChange={e => setOfficeName(e.target.value)} placeholder="Name (required)" aria-label="Office name" />
@@ -585,31 +632,31 @@ export default function SettingsPage() {
                   } finally { setSaveBusy(false); }
                 }} disabled={saveBusy || !officeName.trim()} style={{padding:"8px 14px", borderRadius:8, border:"none", background:"#0B7A3E", color:"#fff", fontWeight:600, cursor:"pointer"}} aria-label="Create office">Create</button>
               </div>
-            </div>
+            </ModalBox>
           </div>
         )}
 
         {addAgentOpen && (
           <div style={{position:"fixed", inset:0, background:"rgba(18,35,27,.55)", zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:20}} onClick={() => setAddAgentOpen(false)}>
-            <div style={{background:"var(--s-card)", border:"1px solid var(--s-border)", borderRadius:14, padding:24, maxWidth:520, width:"100%", boxShadow:"0 24px 60px rgba(0,0,0,.25)", display:"flex", flexDirection:"column", gap:12}} onClick={e => e.stopPropagation()}>
+            <ModalBox style={{maxWidth:520, display:"flex", flexDirection:"column", gap:12}} onClick={e => e.stopPropagation()}>
               <div style={{display:"flex", justifyContent:"space-between", alignItems:"center"}}>
                 <h3 style={{margin:0, fontSize:18, fontWeight:800, color:"var(--s-text)"}}>{editingAgentId ? 'Edit agent' : 'Add agent'}</h3>
                 <button onClick={() => setAddAgentOpen(false)} style={{background:"none", border:"none", cursor:"pointer", color:"var(--s-muted)", fontSize:18}} aria-label="Close">×</button>
               </div>
 
-              <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:8}}>
+              <TwoCols>
                 <Input value={agentForm.firstName} onChange={e => setAgentForm(f => ({...f, firstName: e.target.value}))} placeholder="First name" aria-label="First name" />
                 <Input value={agentForm.lastName} onChange={e => setAgentForm(f => ({...f, lastName: e.target.value}))} placeholder="Last name" aria-label="Last name" />
-              </div>
+              </TwoCols>
               <Input value={agentForm.email} onChange={e => setAgentForm(f => ({...f, email: e.target.value.trim()}))} placeholder="Email" aria-label="Email" type="email" inputMode="email" autoComplete="off" maxLength={254} />
               {agentErrors.email && <div style={{fontSize:11, color:"#B42318", marginTop:-6}}>{agentErrors.email}</div>}
-              <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:8}}>
+              <TwoCols>
                 <div>
                   <Input value={agentForm.phoneNumber} onChange={e => setAgentForm(f => ({...f, phoneNumber: sanitizePhoneInput(e.target.value)}))} placeholder="Phone (ex. 98 123 456)" aria-label="Phone" type="tel" inputMode="tel" autoComplete="off" />
                   {agentErrors.phoneNumber && <div style={{fontSize:11, color:"#B42318", marginTop:4}}>{agentErrors.phoneNumber}</div>}
                 </div>
                 <Input value={agentForm.address} onChange={e => setAgentForm(f => ({...f, address: e.target.value}))} placeholder="Address" aria-label="Address" />
-              </div>
+              </TwoCols>
               {!editingAgentId && (
                 <div>
                   <Input value={agentForm.password || ''} onChange={e => setAgentForm(f => ({...f, password: e.target.value}))} placeholder="Password (optional — généré si vide)" aria-label="Password" type="password" autoComplete="new-password" maxLength={72} />
@@ -619,7 +666,7 @@ export default function SettingsPage() {
                 </div>
               )}
               {editingAgentId && (
-                <div style={{display:"flex", gap:8, alignItems:"center"}}>
+                <div style={{display:"flex", gap:8, alignItems:"center", flexWrap:"wrap"}}>
                   <button onClick={async () => {
                     try { setResetBusy(true); const r = await agentService.resetAgentPassword(editingAgentId); if (r.temporaryPassword) { setTempPassword(r.temporaryPassword); showToast('Password reset'); } else showToast('Reset failed', 'bad'); } catch (e) { showToast('Reset failed', 'bad'); } finally { setResetBusy(false); }
                   }} disabled={resetBusy} style={{padding:"6px 12px", borderRadius:8, border:"1px solid var(--s-border)", background:"transparent", fontSize:12, fontWeight:600, cursor:"pointer"}} aria-label="Reset password">Reset password</button>
@@ -629,7 +676,7 @@ export default function SettingsPage() {
 
               <div>
                 <div style={{fontSize:12, fontWeight:600, color:"var(--s-text)", marginBottom:6}}>Office</div>
-                <select value={agentForm.officeId} onChange={e => setAgentForm(f => ({...f, officeId: e.target.value}))} style={{width:"100%", height:36, borderRadius:10, border:"1px solid var(--s-border)", padding:"0 10px", fontSize:13, background:"var(--s-card)", color:"var(--s-text)"}} aria-label="Office">
+                <select value={agentForm.officeId} onChange={e => setAgentForm(f => ({...f, officeId: e.target.value}))} style={{width:"100%", boxSizing:"border-box", height:36, borderRadius:10, border:"1px solid var(--s-border)", padding:"0 10px", fontSize:13, background:"var(--s-card)", color:"var(--s-text)"}} aria-label="Office">
                   <option value="">— Select office —</option>
                   {offices.filter(o => o.isActive !== false || String(o.id) === String(agentForm.officeId)).map(o => <option key={o.id} value={o.id}>{o.name}{o.city ? ` (${o.city})` : ''}{o.isActive === false ? ' — inactive' : ''}</option>)}
                 </select>
@@ -674,12 +721,12 @@ export default function SettingsPage() {
                 <div style={{background:"var(--s-green-soft)", border:"1px solid var(--s-green)", borderRadius:10, padding:10}}>
                   <div style={{fontSize:12, fontWeight:600, color:"var(--s-green)", marginBottom:4}}>Temporary password (copy once)</div>
                   <div style={{display:"flex", gap:6, alignItems:"center"}}>
-                    <code style={{fontSize:13, wordBreak:"break-all", color:"var(--s-text)", background:"var(--s-card)", padding:"4px 8px", borderRadius:6, flex:1}}>{tempPassword}</code>
+                    <code style={{fontSize:13, wordBreak:"break-all", color:"var(--s-text)", background:"var(--s-card)", padding:"4px 8px", borderRadius:6, flex:1, minWidth:0}}>{tempPassword}</code>
                     <OutlinedBtn onClick={() => { navigator.clipboard?.writeText(tempPassword); showToast('Copied'); }} aria-label="Copy">Copy</OutlinedBtn>
                   </div>
                 </div>
               )}
-            </div>
+            </ModalBox>
           </div>
         )}
 
@@ -688,7 +735,7 @@ export default function SettingsPage() {
           <DangerTitle><span style={{width:28,height:28,borderRadius:"50%",background:"color-mix(in srgb, #E5484D 16%, transparent)",color:"#E5484D",display:"inline-flex",alignItems:"center",justifyContent:"center"}}><FiShield size={14} /></span> Danger zone</DangerTitle>
           <DangerSub>Owner-only actions that affect the whole agency</DangerSub>
 
-          <Row style={{borderBottom:"none", paddingBottom:8}}>
+          <Row $stack style={{borderBottom:"none", paddingBottom:8}}>
             <div>
               <RowTitle>Export students</RowTitle>
               <RowDesc>Download every case as a CSV — profile, stage, intake and money figures.</RowDesc>
@@ -696,7 +743,7 @@ export default function SettingsPage() {
             <OutlinedBtn onClick={downloadStudentsCsv}><FiDownload size={14} /> Download CSV</OutlinedBtn>
           </Row>
 
-          <Row style={{borderBottom:"none", paddingTop:8}}>
+          <Row $stack style={{borderBottom:"none", paddingTop:8}}>
             <div>
               <RowTitle>Delete this agency</RowTitle>
               <RowDesc>Permanently removes the agency, every case, every document record and every account — yours included.</RowDesc>
@@ -707,13 +754,13 @@ export default function SettingsPage() {
 
         {deleteDialog && (
           <div style={{position:"fixed", inset:0, background:"rgba(18,35,27,.55)", zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:20}} onClick={() => setDeleteDialog(false)}>
-            <div style={{background:"var(--s-card)", border:"1px solid var(--s-border)", borderRadius:14, padding:24, maxWidth:420, width:"100%", boxShadow:"0 24px 60px rgba(0,0,0,.25)"}} onClick={e => e.stopPropagation()}>
+            <ModalBox style={{maxWidth:420}} onClick={e => e.stopPropagation()}>
               <h3 style={{margin:"0 0 6px", fontSize:18, fontWeight:800, color:"var(--s-red)"}}>Delete agency</h3>
               <p style={{margin:0, fontSize:12.5, color:"var(--s-muted)", lineHeight:1.5}}>This action is disabled in this version. To delete the agency, contact the platform owner with a written request.</p>
               <div style={{marginTop:16, display:"flex", justifyContent:"flex-end", gap:8}}>
                 <OutlinedBtn onClick={() => setDeleteDialog(false)}>Close</OutlinedBtn>
               </div>
-            </div>
+            </ModalBox>
           </div>
         )}
       </Page>
