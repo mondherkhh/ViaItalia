@@ -10,17 +10,25 @@ const Overlay = styled.div`
   backdrop-filter: blur(3px);
   display: flex; align-items: center; justify-content: center;
   padding: 1.5rem;
+  box-sizing: border-box;
+  @media (max-width: 560px) { padding: .75rem; }
 `;
 
 const Card = styled.div`
   width: 100%; max-width: 560px;
-  max-height: 88vh; overflow-y: auto;
+  max-height: 88vh; overflow-y: auto; overflow-x: hidden;
+  box-sizing: border-box;
   background: var(--adm-panel);
   border: 1px solid var(--adm-border);
   border-radius: 20px;
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
   padding: 1.75rem;
   color: var(--adm-text);
+  @media (max-width: 560px) {
+    padding: 1.1rem;
+    border-radius: 16px;
+    max-height: 92vh;
+  }
 `;
 
 const Title = styled.h2`
@@ -35,6 +43,7 @@ const Options = styled.div` display: grid; gap: .75rem; `;
 
 const OptionCard = styled.button`
   display: flex; align-items: flex-start; gap: .9rem; width: 100%; text-align: left;
+  box-sizing: border-box;
   padding: 1rem 1.1rem;
   border-radius: 14px; cursor: pointer;
   border: 1px solid var(--adm-border);
@@ -53,27 +62,50 @@ const OptionTitle = styled.div` font-size: .95rem; font-weight: 700; color: var(
 const OptionDesc = styled.div` font-size: .8rem; color: var(--adm-muted); margin-top: .15rem; line-height: 1.45; `;
 
 /* ───────── FORM ───────── */
+/* minmax(0, 1fr) : empêche les champs de dépasser la largeur de la colonne */
 const Grid = styled.div`
-  display: grid; grid-template-columns: 1fr 1fr; gap: .85rem;
-  @media (max-width: 560px) { grid-template-columns: 1fr; }
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .85rem;
+  @media (max-width: 560px) { grid-template-columns: minmax(0, 1fr); }
 `;
-const Field = styled.div` display: flex; flex-direction: column; gap: .3rem; `;
+const Field = styled.div` display: flex; flex-direction: column; gap: .3rem; min-width: 0; `;
 const FullField = styled(Field)` grid-column: 1 / -1; `;
 const Label = styled.label` font-size: .78rem; color: var(--adm-muted); font-weight: 600; `;
 const Input = styled.input`
+  width: 100%; min-width: 0; box-sizing: border-box;
   padding: .6rem .75rem; border-radius: 10px;
   border: 1px solid var(--adm-border); background: var(--adm-input-bg); color: var(--adm-text);
   font-size: .87rem; outline: none; transition: all .2s ease;
   &:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--adm-accent-soft); }
+  /* 16px sur téléphone : évite le zoom automatique d'iOS au focus */
+  @media (max-width: 560px) { font-size: 16px; }
 `;
 
 const LinkRow = styled.div`
-  display: flex; gap: .5rem; align-items: stretch;
+  display: flex; gap: .5rem; align-items: stretch; min-width: 0;
   input {
-    flex: 1; min-width: 0; padding: .65rem .8rem; border-radius: 10px;
+    flex: 1; min-width: 0; box-sizing: border-box; padding: .65rem .8rem; border-radius: 10px;
     border: 1px solid var(--adm-border); background: var(--adm-input-bg); color: var(--adm-text);
     font-size: .84rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-overflow: ellipsis;
   }
+  & > button { flex-shrink: 0; white-space: nowrap; }
+
+  /* $stack : sur téléphone, le lien est au-dessus et le bouton dessous, en pleine largeur */
+  @media (max-width: 560px) {
+    ${p => p.$stack ? `
+      flex-direction: column;
+      & > button { width: 100%; }
+    ` : ``}
+  }
+`;
+
+/* Affiche le lien en entier (retour à la ligne), au lieu d'un champ tronqué */
+const LinkBox = styled.div`
+  flex: 1; min-width: 0; box-sizing: border-box; padding: .65rem .8rem; border-radius: 10px;
+  border: 1px solid var(--adm-border); background: var(--adm-input-bg); color: var(--adm-text);
+  font-size: .84rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.4; word-break: break-all; user-select: all; -webkit-user-select: all;
+  display: flex; align-items: center;
 `;
 
 const Expiry = styled.div` font-size: .8rem; color: var(--adm-muted); margin-top: .6rem; `;
@@ -81,21 +113,27 @@ const Expiry = styled.div` font-size: .8rem; color: var(--adm-muted); margin-top
 const ErrorBox = styled.div`
   margin-top: .85rem; padding: .65rem .8rem; border-radius: 10px; font-size: .82rem;
   background: var(--adm-danger-soft); color: var(--adm-danger);
-  border: 1px solid var(--adm-danger);
+  border: 1px solid var(--adm-danger); overflow-wrap: anywhere;
 `;
 
 const SuccessBox = styled.div`
   margin-top: .85rem; padding: .8rem; border-radius: 12px;
   background: var(--adm-chip-green-bg); color: var(--adm-chip-green-text);
   border: 1px solid var(--adm-border); font-size: .85rem; line-height: 1.55;
+  overflow-wrap: anywhere;
 `;
 
 /* ───────── BUTTONS ───────── */
-const Actions = styled.div` display: flex; gap: .6rem; justify-content: flex-end; margin-top: 1.4rem; flex-wrap: wrap; `;
+const Actions = styled.div`
+  display: flex; gap: .6rem; justify-content: flex-end; margin-top: 1.4rem; flex-wrap: wrap;
+  @media (max-width: 560px) {
+    & > button { flex: 1 1 0; justify-content: center; }
+  }
+`;
 const Btn = styled.button`
   padding: .6rem 1.1rem; border-radius: 10px; font-size: .85rem; font-weight: 700; cursor: pointer;
   border: 1px solid var(--adm-border); background: var(--adm-surface); color: var(--adm-text);
-  transition: all .2s ease; display: inline-flex; align-items: center; gap: .4rem;
+  transition: all .2s ease; display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
   &:hover:not(:disabled) { background: var(--adm-hover); }
   &:disabled { opacity: .55; cursor: not-allowed; }
 `;
@@ -234,8 +272,8 @@ export default function InviteStudentModal({ open, onClose, onStudentCreated }) 
           <>
             <Title>Invitation link</Title>
             <Sub>Share this link with the student. They enter their own details when they sign up.</Sub>
-            <LinkRow>
-              <input readOnly value={link} onFocus={e => e.target.select()} aria-label="Invitation link" />
+            <LinkRow $stack>
+              <LinkBox aria-label="Invitation link">{link}</LinkBox>
               <Btn onClick={() => copyText(link, () => {})} aria-label="Copy link">
                 {copied ? <><FiCheck /> Copied</> : <><FiCopy /> Copy link</>}
               </Btn>
@@ -281,7 +319,7 @@ export default function InviteStudentModal({ open, onClose, onStudentCreated }) 
               <FullField>
                 <Label htmlFor="inv-pass">Temporary password (optional)</Label>
                 <LinkRow>
-                  <Input id="inv-pass" value={form.password} onChange={update("password")} placeholder="Generated automatically if left empty" />
+                  <Input id="inv-pass" value={form.password} onChange={update("password")} placeholder="Auto-generated if empty" />
                   <Btn type="button" onClick={generatePassword}>Generate</Btn>
                 </LinkRow>
               </FullField>
@@ -305,8 +343,8 @@ export default function InviteStudentModal({ open, onClose, onStudentCreated }) 
             {tempPassword && (
               <>
                 <Expiry>Temporary password — shown once. Share it with the student now.</Expiry>
-                <LinkRow>
-                  <input readOnly value={tempPassword} onFocus={e => e.target.select()} aria-label="Temporary password" />
+                <LinkRow $stack>
+                  <LinkBox aria-label="Temporary password">{tempPassword}</LinkBox>
                   <Btn onClick={() => copyText(tempPassword, () => {})} aria-label="Copy password">
                     {copied ? <><FiCheck /> Copied</> : <><FiCopy /> Copy</>}
                   </Btn>
