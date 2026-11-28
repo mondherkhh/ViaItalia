@@ -94,6 +94,8 @@ export const MessageBubble = styled.div`
   background: ${p => (p.$isOwn ? 'var(--adm-accent)' : 'var(--adm-panel)')};
   color: ${p => (p.$isOwn ? '#fff' : 'var(--adm-text)')};
   border: 1px solid ${p => (p.$isOwn ? 'transparent' : 'var(--adm-border)')};
+  /* léger relief pour que les bulles reçues se détachent du fond en mode clair */
+  box-shadow: ${p => (p.$isOwn ? 'none' : '0 1px 2px rgba(16, 32, 24, 0.06)')};
   font-size: 0.92rem;
   line-height: 1.45;
   word-break: break-word;
@@ -160,6 +162,8 @@ export const MessageInput = styled.input`
   &::placeholder { color: var(--adm-subtle); }
   &:focus { border-color: var(--adm-accent); }
   &:disabled { opacity: 0.6; }
+  /* 16px sur téléphone : évite le zoom automatique d'iOS au focus */
+  @media (max-width: 768px) { font-size: 16px; }
 `;
 
 const iconBtn = `
@@ -171,16 +175,27 @@ const iconBtn = `
   justify-content: center;
   border-radius: 12px;
   cursor: pointer;
-  transition: background .15s, opacity .15s;
+  transition: background .15s, opacity .15s, filter .15s;
   &:disabled { opacity: .5; cursor: not-allowed; }
 `;
 
+/* Bouton Envoyer : fond vert toujours défini (la variable --accent-hover n'existait pas,
+   ce qui rendait le fond transparent après un appui sur téléphone).
+   Le hover ne s'applique qu'aux appareils avec souris. */
 export const SendButton = styled.button`
   ${iconBtn}
-  border: none;
-  background: var(--adm-accent);
-  color: #fff;
-  &:hover:not(:disabled) { background: var(--accent-hover); }
+  border: none !important;
+  background: var(--adm-accent, #0B7A3E) !important;
+  background-color: var(--adm-accent, #0B7A3E) !important;
+  color: #fff !important;
+  box-shadow: none;
+
+  svg { color: #fff !important; stroke: #fff; }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) { filter: brightness(1.08); }
+  }
+  &:active:not(:disabled) { filter: brightness(0.95); }
 `;
 
 export const AttachButton = styled.button`
@@ -188,7 +203,10 @@ export const AttachButton = styled.button`
   border: 1px solid var(--adm-border);
   background: var(--adm-surface);
   color: var(--adm-muted);
-  &:hover:not(:disabled) { background: var(--adm-hover); color: var(--adm-accent); }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) { background: var(--adm-hover); color: var(--adm-accent); }
+  }
 `;
 
 export const ContactInfoContainer = styled.aside`
@@ -338,7 +356,9 @@ export const FileAttachmentRemove = styled.button`
   display: flex;
   padding: 2px;
   border-radius: 6px;
-  &:hover { background: var(--adm-hover); }
+  @media (hover: hover) {
+    &:hover { background: var(--adm-hover); }
+  }
 `;
 
 export const LoadingContainer = styled.div`
