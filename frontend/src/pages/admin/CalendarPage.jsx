@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import ReactDOM from "react-dom";
 import styled, { createGlobalStyle } from "styled-components";
 import { FiChevronLeft, FiChevronRight, FiChevronDown, FiPlus, FiCalendar, FiRepeat, FiCheck, FiMapPin, FiUser, FiMoreVertical, FiTrash2, FiEdit2 } from "react-icons/fi";
@@ -30,12 +30,26 @@ const Container = styled.div`
   }
 
   padding: 0 0 24px;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: hidden;
 `;
 
+/* ── Toolbar ── */
 const Toolbar = styled.div`
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 36px;
+  @media (max-width: 639px) {
+    flex-direction: column; align-items: stretch; gap: 12px;
+  }
 `;
 const ToolbarSide = styled.div` display: flex; align-items: center; gap: 10px; flex-wrap: wrap; `;
+const ToolbarRight = styled(ToolbarSide)`
+  justify-content: flex-end;
+  @media (max-width: 639px) {
+    justify-content: flex-start;
+    width: 100%;
+  }
+`;
 const NavBtn = styled.button`
   width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--cal-line); background: transparent;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--cal-text);
@@ -58,11 +72,15 @@ const SegBtn = styled.button`
   color: ${p => (p.$active ? "#fff" : "var(--cal-muted)")};
   cursor: pointer;
 `;
-const SelectWrap = styled.div` position: relative; display: inline-flex; align-items: center; `;
+const SelectWrap = styled.div`
+  position: relative; display: inline-flex; align-items: center;
+  @media (max-width: 639px) { flex: 1; min-width: 0; }
+`;
 const OwnerSelect = styled.select`
   height: 36px; border-radius: 10px; border: 1px solid var(--cal-line); background: transparent;
   font-size: 12.5px; padding: 0 28px 0 12px; appearance: none; -webkit-appearance: none;
   cursor: pointer; color: var(--cal-text);
+  @media (max-width: 639px) { width: 100%; }
 `;
 const SelectIcon = styled.span`
   position: absolute; right: 9px; pointer-events: none; display: inline-flex; color: var(--cal-muted);
@@ -70,41 +88,75 @@ const SelectIcon = styled.span`
 const AddBtn = styled.button`
   height: 36px; border-radius: 10px; background: #0B7A3E; color: #fff; font-weight: 700; font-size: 12.5px;
   border: none; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-  box-shadow: 0 4px 12px rgba(11,122,62,.3);
+  box-shadow: 0 4px 12px rgba(11,122,62,.3); white-space: nowrap;
+`;
+const NewEventBtn = styled(AddBtn)`
+  @media (max-width: 639px) { width: 100%; justify-content: center; }
 `;
 const GridCard = styled.div`
   border-radius: 14px; border: 1px solid var(--cal-border); background: var(--cal-card);
   margin-top: 16px; padding: 16px 20px;
+  @media (max-width: 639px) { padding: 10px; }
 `;
 const DayHeader = styled.div`
   font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--cal-faint);
   font-weight: 700; margin: 18px 0 8px;
 `;
+
+/* ── Agenda card (responsive) ── */
 const OccCard = styled.div`
   display: flex; align-items: center; gap: 14px; padding: 14px 18px;
   border: 1px solid var(--cal-border); border-radius: 14px; background: var(--cal-card);
   margin-bottom: 8px; cursor: pointer; text-align: left; width: 100%;
+  box-sizing: border-box; max-width: 100%;
+
+  @media (max-width: 639px) {
+    flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; padding: 14px;
+  }
 `;
-const Dot = styled.div` width: 7px; height: 28px; border-radius: 4px; flex-shrink: 0; `;
-const TimeCol = styled.div` width: 70px; font-size: 13px; color: var(--cal-muted); flex-shrink: 0; `;
-const OccBody = styled.div` flex: 1; min-width: 0; `;
-const OccTitle = styled.div` font-weight: 500; font-size: 14px; color: var(--cal-text); `;
+const Dot = styled.div`
+  width: 7px; height: 28px; border-radius: 4px; flex-shrink: 0;
+  @media (max-width: 639px) { align-self: stretch; height: auto; min-height: 28px; }
+`;
+const TimeCol = styled.div`
+  width: 70px; font-size: 13px; color: var(--cal-muted); flex-shrink: 0;
+  @media (max-width: 639px) { width: 52px; padding-top: 2px; }
+`;
+const OccBody = styled.div`
+  flex: 1; min-width: 0;
+  @media (max-width: 639px) { flex: 1 1 0; }
+`;
+const OccTitle = styled.div` font-weight: 500; font-size: 14px; color: var(--cal-text); word-break: break-word; `;
 const MetaLine = styled.div`
-  font-size: 12px; color: var(--cal-muted); margin-top: 4px; display: flex; gap: 14px;
+  font-size: 12px; color: var(--cal-muted); margin-top: 4px; display: flex; gap: 6px 14px;
   flex-wrap: wrap; align-items: center;
 `;
-const MetaItem = styled.span` display: inline-flex; align-items: center; gap: 5px; `;
-const StudentLink = styled.a` color: var(--cal-green); font-weight: 600; text-decoration: none; `;
+const MetaItem = styled.span` display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; `;
+const StudentLink = styled.a` color: var(--cal-green); font-weight: 600; text-decoration: none; word-break: break-word; `;
+
+/* Actions (Mark done + kebab): to the right on desktop, full-width row under the content on mobile */
+const ActionsRow = styled.div`
+  display: flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0;
+  @media (max-width: 639px) {
+    width: 100%; margin-left: 0; flex-shrink: 1;
+    & > button:first-child:not(:last-child) { flex: 1; justify-content: center; }
+  }
+`;
 const MarkDoneBtn = styled.button`
   height: 34px; border-radius: 10px; border: 1px solid var(--cal-line); background: transparent;
   color: var(--cal-text); font-size: 12.5px; font-weight: 600; padding: 0 12px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;
+  @media (max-width: 639px) { flex-shrink: 1; justify-content: center; }
 `;
-const KebabWrap = styled.div` position: relative; margin-left: auto; flex-shrink: 0; display: inline-flex; `;
+const KebabWrap = styled.div`
+  position: relative; margin-left: auto; flex-shrink: 0; display: inline-flex;
+  @media (max-width: 639px) { margin-left: 0; }
+`;
 const KebabBtn = styled.button`
   width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--cal-border);
   background: transparent; color: var(--cal-muted); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  @media (max-width: 639px) { width: 34px; height: 34px; }
 `;
 const Menu = styled.div`
   min-width: 150px;
@@ -148,6 +200,9 @@ const Skeleton = styled.div`
 const GlobalCal = createGlobalStyle`
   @media (max-width: 900px) {
     .calendar-cell { min-height: 70px !important; }
+  }
+  @media (max-width: 639px) {
+    .calendar-cell { min-height: 56px !important; padding: 4px !important; min-width: 0; }
   }
 `;
 
@@ -354,7 +409,7 @@ export default function CalendarPage({ openDossier }) {
           <Title>Next 30 days</Title>
         )}
 
-        <ToolbarSide style={{ justifyContent: "flex-end" }}>
+        <ToolbarRight>
           {summary.overdueDeadlines > 0 && (
             <OverduePill onClick={() => { setView("month"); setDate(new Date()); }}>
               {summary.overdueDeadlines} overdue deadline{summary.overdueDeadlines > 1 ? "s" : ""}
@@ -376,10 +431,10 @@ export default function CalendarPage({ openDossier }) {
             </OwnerSelect>
             <SelectIcon><FiChevronDown size={14} /></SelectIcon>
           </SelectWrap>
-          <AddBtn onClick={() => openNew({ startsAt: format(new Date(), "yyyy-MM-dd'T'HH:mm") })}>
+          <NewEventBtn onClick={() => openNew({ startsAt: format(new Date(), "yyyy-MM-dd'T'HH:mm") })}>
             <FiPlus size={16} /> New event
-          </AddBtn>
-        </ToolbarSide>
+          </NewEventBtn>
+        </ToolbarRight>
       </Toolbar>
 
       {loadError && (
@@ -397,7 +452,7 @@ export default function CalendarPage({ openDossier }) {
             ))}
           </div>
           {daysInMonth().map((week, i) => (
-            <div key={i} style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 1, borderTop: "1px solid var(--cal-border)" }}>
+            <div key={i} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 1, borderTop: "1px solid var(--cal-border)" }}>
               {week.map(day => {
                 const dayEvents = events.filter(ev => isSameDay(new Date(ev.startsAt || ev.date || ev.createdAt), day));
                 const outside = !isSameMonth(day, date);
@@ -410,7 +465,7 @@ export default function CalendarPage({ openDossier }) {
                     style={{
                       minHeight: 110, padding: 8, border: "1px solid var(--cal-border)",
                       background: outside ? "var(--cal-card-2)" : "transparent", textAlign: "left",
-                      cursor: "pointer", borderRadius: 6,
+                      cursor: "pointer", borderRadius: 6, position: "relative", overflow: "hidden",
                     }}
                   >
                     <div style={{ fontSize: 12, fontWeight: isToday ? 800 : 600, color: outside ? "var(--cal-muted)" : "var(--cal-text)" }}>
@@ -532,60 +587,62 @@ export default function CalendarPage({ openDossier }) {
                             )}
                           </MetaLine>
                         </OccBody>
-                        {!ev.done && ev.kind === "DEADLINE" && (
-                          <MarkDoneBtn
-                            onClick={e => {
-                              e.stopPropagation();
-                              const rawId = String(ev.id).split("#")[0];
-                              updateEvent(rawId, { done: true }).then(load).catch(err => { console.error(err); setLoadError("Failed to mark the deadline as done."); });
-                            }}
-                          >
-                            <FiCheck size={14} /> Mark done
-                          </MarkDoneBtn>
-                        )}
-                        <KebabWrap data-cal-menu>
-                          <KebabBtn
-                            aria-label="Event actions"
-                            aria-haspopup="menu"
-                            aria-expanded={openMenuKey === menuKey}
-                            onClick={e => {
-                              e.stopPropagation();
-                              if (openMenuKey === menuKey) { setOpenMenuKey(null); setMenuRect(null); return; }
-                              const r = e.currentTarget.getBoundingClientRect();
-                              setMenuRect({ right: r.right, bottom: r.bottom, left: r.left, top: r.top, width: r.width, height: r.height });
-                              setOpenMenuKey(menuKey);
-                            }}
-                          >
-                            <FiMoreVertical size={16} />
-                          </KebabBtn>
-                          {openMenuKey === menuKey && menuRect && (
-                            ReactDOM.createPortal(
-                              <MenuShell
-                                style={{
-                                  ...menuPosition(menuRect),
-                                }}
-                              >
-                                <Menu role="menu" data-cal-menu>
-                                  <MenuItem role="menuitem" onClick={() => { setOpenMenuKey(null); setMenuRect(null); openNew({ ...ev, startsAt: ev.startsAt }); }}>
-                                    <FiEdit2 size={14} /> Edit
-                                  </MenuItem>
-                                  <MenuItem
-                                    role="menuitem"
-                                    $danger
-                                    onClick={() => {
-                                      setOpenMenuKey(null); setMenuRect(null);
-                                      setDeleteError("");
-                                      setConfirmDelete({ id: String(ev.id).split("#")[0], title: ev.title, kind: ev.kind || "EVENT", recurring: !!ev.repeatRule });
-                                    }}
-                                  >
-                                    <FiTrash2 size={14} /> Delete
-                                  </MenuItem>
-                                </Menu>
-                              </MenuShell>,
-                              document.body
-                            )
+                        <ActionsRow>
+                          {!ev.done && ev.kind === "DEADLINE" && (
+                            <MarkDoneBtn
+                              onClick={e => {
+                                e.stopPropagation();
+                                const rawId = String(ev.id).split("#")[0];
+                                updateEvent(rawId, { done: true }).then(load).catch(err => { console.error(err); setLoadError("Failed to mark the deadline as done."); });
+                              }}
+                            >
+                              <FiCheck size={14} /> Mark done
+                            </MarkDoneBtn>
                           )}
-                        </KebabWrap>
+                          <KebabWrap data-cal-menu style={{ marginLeft: "auto" }}>
+                            <KebabBtn
+                              aria-label="Event actions"
+                              aria-haspopup="menu"
+                              aria-expanded={openMenuKey === menuKey}
+                              onClick={e => {
+                                e.stopPropagation();
+                                if (openMenuKey === menuKey) { setOpenMenuKey(null); setMenuRect(null); return; }
+                                const r = e.currentTarget.getBoundingClientRect();
+                                setMenuRect({ right: r.right, bottom: r.bottom, left: r.left, top: r.top, width: r.width, height: r.height });
+                                setOpenMenuKey(menuKey);
+                              }}
+                            >
+                              <FiMoreVertical size={16} />
+                            </KebabBtn>
+                            {openMenuKey === menuKey && menuRect && (
+                              ReactDOM.createPortal(
+                                <MenuShell
+                                  style={{
+                                    ...menuPosition(menuRect),
+                                  }}
+                                >
+                                  <Menu role="menu" data-cal-menu>
+                                    <MenuItem role="menuitem" onClick={() => { setOpenMenuKey(null); setMenuRect(null); openNew({ ...ev, startsAt: ev.startsAt }); }}>
+                                      <FiEdit2 size={14} /> Edit
+                                    </MenuItem>
+                                    <MenuItem
+                                      role="menuitem"
+                                      $danger
+                                      onClick={() => {
+                                        setOpenMenuKey(null); setMenuRect(null);
+                                        setDeleteError("");
+                                        setConfirmDelete({ id: String(ev.id).split("#")[0], title: ev.title, kind: ev.kind || "EVENT", recurring: !!ev.repeatRule });
+                                      }}
+                                    >
+                                      <FiTrash2 size={14} /> Delete
+                                    </MenuItem>
+                                  </Menu>
+                                </MenuShell>,
+                                document.body
+                              )
+                            )}
+                          </KebabWrap>
+                        </ActionsRow>
                       </OccCard>
                     );
                   })}
@@ -599,35 +656,35 @@ export default function CalendarPage({ openDossier }) {
 
       {showModal && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(6,19,33,.35)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }} onClick={() => setShowModal(false)}>
-          <div style={{ background: "var(--cal-card)", border: "1px solid var(--cal-border)", borderRadius: 18, padding: 24, width: 620, maxWidth: "92vw" }} onClick={e => e.stopPropagation()}>
+          <div style={{ background: "var(--cal-card)", border: "1px solid var(--cal-border)", borderRadius: 18, padding: 24, width: 620, maxWidth: "92vw", maxHeight: "90vh", overflowY: "auto", boxSizing: "border-box" }} onClick={e => e.stopPropagation()}>
             <h3 style={{ margin: "0 0 16px", fontSize: 18, fontWeight: 800, color: "var(--cal-text)" }}>New event</h3>
             <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
               <button onClick={() => setForm(f => ({ ...f, kind: "EVENT" }))} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid var(--cal-border)", background: form.kind === "EVENT" ? "var(--cal-blue-soft)" : "var(--cal-white)", color: form.kind === "EVENT" ? "var(--cal-blue)" : "var(--cal-text)", fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Event</button>
               <button onClick={() => setForm(f => ({ ...f, kind: "DEADLINE" }))} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid var(--cal-border)", background: form.kind === "DEADLINE" ? "var(--cal-amber-soft)" : "var(--cal-white)", color: form.kind === "DEADLINE" ? "var(--cal-amber)" : "var(--cal-text)", fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Deadline</button>
             </div>
             <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Title</label>
-            <input style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 14, marginBottom: 12, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Meeting with student" maxLength={120} />
+            <input style={{ width: "100%", boxSizing: "border-box", padding: "10px", borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 14, marginBottom: 12, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Meeting with student" maxLength={120} />
             <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Notes <span style={{ color: "var(--cal-muted)" }}>(optional)</span></label>
-            <textarea style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, height: 80, marginBottom: 12, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+            <textarea style={{ width: "100%", boxSizing: "border-box", padding: "10px", borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, height: 80, marginBottom: 12, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
             <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, marginBottom: 12, cursor: "pointer", color: "var(--cal-text)" }}>
               <input type="checkbox" checked={form.allDay} onChange={e => setForm(f => ({ ...f, allDay: e.target.checked }))} style={{ width: 18, height: 18 }} /> All day
             </label>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginBottom: 12 }}>
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Starts</label>
-                <input type={form.allDay ? "date" : "datetime-local"} value={form.startsAt} onChange={e => setForm(f => ({ ...f, startsAt: e.target.value }))} style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", background: "var(--cal-white)", color: "var(--cal-text)" }} />
+                <input type={form.allDay ? "date" : "datetime-local"} value={form.startsAt} onChange={e => setForm(f => ({ ...f, startsAt: e.target.value }))} style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", background: "var(--cal-white)", color: "var(--cal-text)" }} />
               </div>
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Ends <span style={{ color: "var(--cal-muted)" }}>(optional)</span></label>
-                <input type={form.allDay ? "date" : "datetime-local"} value={form.endsAt} onChange={e => setForm(f => ({ ...f, endsAt: e.target.value }))} style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", background: "var(--cal-white)", color: "var(--cal-text)" }} />
+                <input type={form.allDay ? "date" : "datetime-local"} value={form.endsAt} onChange={e => setForm(f => ({ ...f, endsAt: e.target.value }))} style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", background: "var(--cal-white)", color: "var(--cal-text)" }} />
               </div>
             </div>
             <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Where <span style={{ color: "var(--cal-muted)" }}>(optional)</span></label>
-            <input style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, marginBottom: 12, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="Location" />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 12 }}>
+            <input style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, marginBottom: 12, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="Location" />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 12 }}>
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>For</label>
-                <select style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.studentId} onChange={e => setForm(f => ({ ...f, studentId: e.target.value }))}>
+                <select style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.studentId} onChange={e => setForm(f => ({ ...f, studentId: e.target.value }))}>
                   <option value="">No student</option>
                   {users.map(u => <option key={u.id} value={u.id}>{fullName(u)}</option>)}
                 </select>
@@ -637,7 +694,7 @@ export default function CalendarPage({ openDossier }) {
               </div>
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Remind</label>
-                <select style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.remindMinutes} onChange={e => setForm(f => ({ ...f, remindMinutes: e.target.value }))}>
+                <select style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.remindMinutes} onChange={e => setForm(f => ({ ...f, remindMinutes: e.target.value }))}>
                   <option value="">None</option>
                   <option value="0">At time</option>
                   <option value="15">15 min before</option>
@@ -647,7 +704,7 @@ export default function CalendarPage({ openDossier }) {
               </div>
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4, color: "var(--cal-text)" }}>Repeats</label>
-                <select style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.repeatRule} onChange={e => setForm(f => ({ ...f, repeatRule: e.target.value }))}>
+                <select style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 8, border: "1px solid var(--cal-border)", fontSize: 13, background: "var(--cal-white)", color: "var(--cal-text)" }} value={form.repeatRule} onChange={e => setForm(f => ({ ...f, repeatRule: e.target.value }))}>
                   <option value="">Does not repeat</option>
                   <option value="DAILY">Every day</option>
                   <option value="WEEKLY">Every week</option>
